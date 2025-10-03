@@ -142,6 +142,51 @@
       margin: 0;
     }
 
+    .welcome-layer {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 0;
+      padding: 3rem 1.5rem;
+      background:
+        radial-gradient(1200px circle at 50% 10%, rgba(255, 255, 255, 0.72) 0%, transparent 70%),
+        radial-gradient(1200px circle at 50% 110%, rgba(15, 23, 42, 0.58) 0%, transparent 70%),
+        rgba(4, 7, 17, 0.55);
+      color: var(--text-main);
+      text-align: center;
+      z-index: 5;
+      opacity: 1;
+      backdrop-filter: blur(18px);
+      transition: opacity 0.6s ease, backdrop-filter 0.6s ease;
+      cursor: pointer;
+    }
+
+    .welcome-layer.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+      backdrop-filter: blur(0);
+    }
+
+    .welcome-message {
+      font-size: clamp(2.2rem, 10vw, 5rem);
+      font-weight: 200;
+      letter-spacing: -0.02em;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .welcome-layer {
+        background:
+          radial-gradient(1200px circle at 50% 10%, rgba(59, 130, 246, 0.32) 0%, transparent 72%),
+          radial-gradient(1200px circle at 50% 110%, rgba(236, 72, 153, 0.28) 0%, transparent 72%),
+          rgba(4, 7, 17, 0.72);
+        color: rgba(248, 250, 252, 0.95);
+      }
+
+    }
+
     .legal {
       text-align: left;
       display: flex;
@@ -183,25 +228,31 @@
       text-underline-offset: 4px;
     }
 
-    .last-updated {
-      font-size: 0.85rem;
-      color: var(--text-muted);
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
+    .site-meta {
       position: fixed;
-      bottom: 1.5rem;
-      right: 1.5rem;
-      margin: 0;
-      text-align: right;
+      left: 50%;
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 1.5rem);
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
+      text-align: center;
+      z-index: 2;
     }
 
     footer {
-      position: absolute;
-      bottom: 1.5rem;
-      z-index: 1;
       font-size: 0.75rem;
       color: var(--text-muted);
       letter-spacing: 0.02em;
+    }
+
+    .last-updated {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin: 0;
     }
 
     footer button {
@@ -281,10 +332,30 @@
         gap: 1.25rem;
       }
 
+      .welcome-layer {
+        padding: 2.5rem 1.25rem;
+      }
+
+      .welcome-message {
+        font-size: clamp(1.8rem, 10vw, 3.4rem);
+      }
+
       .legal {
         width: 100%;
         padding: 1.25rem;
         gap: 0.65rem;
+      }
+
+      .site-meta {
+        gap: 0.3rem;
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 1rem);
+        width: 100%;
+        padding: 0 1rem;
+      }
+
+      .last-updated {
+        font-size: 0.7rem;
+        letter-spacing: 0.03em;
       }
 
       .terms-layer {
@@ -292,23 +363,21 @@
         justify-content: center;
         padding: 4rem 1rem 5rem;
       }
-
-      .last-updated {
-        bottom: 1rem;
-        right: 1rem;
-        font-size: 0.75rem;
-        letter-spacing: 0.03em;
-      }
     }
   </style>
 </head>
 <body>
+  <div class="welcome-layer" id="welcome-layer" role="status" aria-live="polite">
+    <p class="welcome-message">Welcome</p>
+  </div>
   <main>
     <h1>toomhorvath.com</h1>
     <p class="status">404 · page missing</p>
   </main>
-  <footer>© 2025 toomhorvath · <button type="button" id="terms-toggle" aria-haspopup="dialog" aria-expanded="false">Terms</button></footer>
-  <p class="last-updated">Last updated <time datetime="2025-10-03">October 3, 2025</time></p>
+  <div class="site-meta" role="contentinfo">
+    <footer>© 2025 toomhorvath · <button type="button" id="terms-toggle" aria-haspopup="dialog" aria-expanded="false">Terms</button></footer>
+    <p class="last-updated">Last updated <time datetime="2025-10-03">October 3, 2025</time></p>
+  </div>
   <div class="terms-layer" id="terms-layer" role="presentation" hidden>
     <section class="legal terms-card" role="dialog" aria-modal="true" aria-labelledby="terms-title" aria-describedby="terms-copy">
       <h2 id="terms-title">Terms of Use</h2>
@@ -371,6 +440,7 @@
       const toggle = document.getElementById('terms-toggle');
       const layer = document.getElementById('terms-layer');
       const close = document.getElementById('terms-close');
+      const welcomeLayer = document.getElementById('welcome-layer');
 
       if (toggle && layer && close) {
         const showLayer = () => {
@@ -413,6 +483,38 @@
         document.addEventListener('keydown', (event) => {
           if (event.key === 'Escape' && layer.classList.contains('is-visible')) {
             hideLayer();
+          }
+        });
+      }
+
+      if (welcomeLayer) {
+        let dismissed = false;
+
+        const hideWelcome = () => {
+          if (dismissed) {
+            return;
+          }
+          dismissed = true;
+          welcomeLayer.classList.add('is-hidden');
+          welcomeLayer.addEventListener('transitionend', (event) => {
+            if (event.target === welcomeLayer) {
+              welcomeLayer.remove();
+            }
+          }, { once: true });
+        };
+
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (prefersReducedMotion) {
+          hideWelcome();
+        } else {
+          setTimeout(hideWelcome, 2000);
+        }
+
+        welcomeLayer.addEventListener('click', hideWelcome);
+
+        document.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape') {
+            hideWelcome();
           }
         });
       }
