@@ -188,22 +188,28 @@
     }
 
     .legal {
+      --card-bg: rgba(255, 255, 255, 0.6);
+      --card-shadow: 0 25px 60px -24px rgba(15, 23, 42, 0.35);
       text-align: left;
       display: flex;
       flex-direction: column;
       gap: 0.75rem;
       padding: 1.5rem;
       border-radius: 1rem;
-      background: rgba(255, 255, 255, 0.6);
+      background: var(--card-bg);
       backdrop-filter: blur(14px);
-      box-shadow: 0 25px 60px -24px rgba(15, 23, 42, 0.35);
+      box-shadow: var(--card-shadow);
       width: min(100%, 26rem);
     }
 
     @media (prefers-color-scheme: dark) {
       .legal {
-        background: rgba(15, 23, 42, 0.55);
-        box-shadow: 0 25px 80px -30px rgba(2, 6, 23, 0.75);
+        --card-bg: rgba(15, 23, 42, 0.55);
+        --card-shadow: 0 25px 80px -30px rgba(2, 6, 23, 0.75);
+      }
+
+      .terms-card::after {
+        filter: drop-shadow(0 12px 22px rgba(2, 6, 23, 0.6));
       }
     }
 
@@ -275,10 +281,6 @@
     .terms-layer {
       position: fixed;
       inset: 0;
-      display: flex;
-      align-items: flex-end;
-      justify-content: flex-end;
-      padding: 6rem 1.5rem 5.5rem;
       background: transparent;
       opacity: 0;
       pointer-events: none;
@@ -293,13 +295,30 @@
     }
 
     .terms-card {
-      transform: translateY(12px);
-      transition: transform 0.3s ease, opacity 0.3s ease;
+      position: absolute;
+      top: var(--terms-anchor-y, 50%);
+      left: var(--terms-anchor-x, 50%);
+      transform: translate(-50%, calc(-100% - 22px)) scale(0.97);
       opacity: 0;
+      min-width: min(26rem, calc(100vw - 2rem));
+      max-width: min(26rem, calc(100vw - 2rem));
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .terms-card::after {
+      content: '';
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 12px solid transparent;
+      border-top-color: var(--card-bg);
+      filter: drop-shadow(0 10px 16px rgba(15, 23, 42, 0.25));
+      pointer-events: none;
     }
 
     .terms-layer.is-visible .terms-card {
-      transform: translateY(0);
+      transform: translate(-50%, calc(-100% - 18px)) scale(1);
       opacity: 1;
     }
 
@@ -358,10 +377,9 @@
         letter-spacing: 0.03em;
       }
 
-      .terms-layer {
-        align-items: center;
-        justify-content: center;
-        padding: 4rem 1rem 5rem;
+      .terms-card {
+        min-width: min(24rem, calc(100vw - 1.5rem));
+        max-width: min(24rem, calc(100vw - 1.5rem));
       }
     }
   </style>
@@ -443,9 +461,39 @@
       const welcomeLayer = document.getElementById('welcome-layer');
 
       if (toggle && layer && close) {
+        const setTermsAnchor = () => {
+          const rect = toggle.getBoundingClientRect();
+          const anchorX = Math.min(window.innerWidth - 20, Math.max(20, rect.left + rect.width / 2));
+          const anchorY = rect.top;
+          layer.style.setProperty('--terms-anchor-x', `${anchorX}px`);
+          layer.style.setProperty('--terms-anchor-y', `${anchorY}px`);
+        };
+
+        const handleReposition = () => {
+          if (!layer.classList.contains('is-visible')) {
+            return;
+          }
+          setTermsAnchor();
+        };
+
+        const attachAnchorListeners = () => {
+          setTermsAnchor();
+          window.addEventListener('resize', handleReposition);
+          window.addEventListener('orientationchange', handleReposition);
+          window.addEventListener('scroll', handleReposition, { passive: true });
+        };
+
+        const detachAnchorListeners = () => {
+          window.removeEventListener('resize', handleReposition);
+          window.removeEventListener('orientationchange', handleReposition);
+          window.removeEventListener('scroll', handleReposition);
+        };
+
         const showLayer = () => {
           layer.hidden = false;
+          attachAnchorListeners();
           requestAnimationFrame(() => {
+            setTermsAnchor();
             layer.classList.add('is-visible');
           });
           toggle.setAttribute('aria-expanded', 'true');
@@ -460,6 +508,7 @@
             }
           };
           layer.addEventListener('transitionend', onTransitionEnd, { once: true });
+          detachAnchorListeners();
           toggle.setAttribute('aria-expanded', 'false');
           toggle.focus();
         };
