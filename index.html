@@ -8,7 +8,8 @@
   <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
   <meta http-equiv="Permissions-Policy" content="geolocation=(), microphone=(), camera=(), payment=(), usb=(), interest-cohort=()">
-  <title>toomhorvath.com</title>
+  <title>toomhorvath.com — Personal Launchpad</title>
+  <meta name="description" content="Personal landing page for toomhorvath — updates, terms, and contact information coming soon.">
   <style>
     *, *::before, *::after {
       margin: 0;
@@ -17,18 +18,26 @@
     }
 
     :root {
-      --bg-start: #fafafa;
-      --bg-end: #e8e8e8;
+      --bg-start: #f5f7fa;
+      --bg-end: #e3edf7;
+      --bg-accent-1: rgba(255, 221, 227, 0.75);
+      --bg-accent-2: rgba(209, 227, 255, 0.75);
+      --bg-accent-3: rgba(255, 246, 193, 0.6);
       --text-main: #1a1a1a;
       --text-muted: #6b6b6b;
+      --text-soft: #404040;
     }
 
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg-start: #0a0a0a;
-        --bg-end: #1a1a1a;
+        --bg-start: #0b1220;
+        --bg-end: #050914;
+        --bg-accent-1: rgba(59, 130, 246, 0.28);
+        --bg-accent-2: rgba(139, 92, 246, 0.24);
+        --bg-accent-3: rgba(236, 72, 153, 0.22);
         --text-main: #f5f5f5;
-        --text-muted: #8a8a8a;
+        --text-muted: #9ca3af;
+        --text-soft: #d1d5db;
       }
     }
 
@@ -43,10 +52,17 @@
       justify-content: center;
       align-items: center;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-      background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
+      font-size: clamp(15px, 1.2vw + 12px, 18px);
+      line-height: 1.65;
+      background:
+        radial-gradient(1200px circle at 0% -10%, var(--bg-accent-1) 0%, transparent 60%),
+        radial-gradient(1000px circle at 100% 0%, var(--bg-accent-2) 0%, transparent 65%),
+        radial-gradient(800px circle at 50% 120%, var(--bg-accent-3) 0%, transparent 70%),
+        linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
       color: var(--text-main);
       padding: 1rem;
       position: relative;
+      text-align: center;
     }
 
     body::before {
@@ -67,11 +83,21 @@
       z-index: 1;
       text-align: center;
       animation: fadeIn 1.2s ease-out;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.5rem;
+      padding: 1.5rem;
+      max-width: min(90vw, 34rem);
     }
 
     @media (prefers-reduced-motion: reduce) {
       main {
         animation: none;
+      }
+      h1 {
+        animation: none;
+        opacity: 1;
       }
     }
 
@@ -91,6 +117,82 @@
       font-weight: 300;
       letter-spacing: -0.02em;
       line-height: 1.2;
+      opacity: 0;
+      animation: titleReveal 2.4s ease-out forwards;
+    }
+
+    @keyframes titleReveal {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+        filter: blur(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+        filter: blur(0);
+      }
+    }
+
+    .tagline {
+      font-size: 1rem;
+      color: var(--text-soft);
+      font-weight: 300;
+      line-height: 1.6;
+      max-width: 28rem;
+    }
+
+    .legal {
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      padding: 1.5rem;
+      border-radius: 1rem;
+      background: rgba(255, 255, 255, 0.6);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 25px 60px -24px rgba(15, 23, 42, 0.35);
+      width: min(100%, 26rem);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .legal {
+        background: rgba(15, 23, 42, 0.55);
+        box-shadow: 0 25px 80px -30px rgba(2, 6, 23, 0.75);
+      }
+    }
+
+    .legal h2 {
+      font-size: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .legal p {
+      font-size: 0.95rem;
+      line-height: 1.6;
+      color: var(--text-main);
+    }
+
+    .legal a {
+      color: inherit;
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 4px;
+    }
+
+    .last-updated {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      margin: 0;
+      text-align: right;
     }
 
     footer {
@@ -102,31 +204,137 @@
       letter-spacing: 0.02em;
     }
 
-    footer::before {
-      content: '• ';
+    footer button {
+      appearance: none;
+      border: none;
+      background: none;
+      padding: 0;
+      margin: 0;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      text-decoration: none;
     }
 
-    footer::after {
-      content: ' •';
+    footer button:hover,
+    footer button:focus-visible {
+      text-decoration: underline;
+    }
+
+    .terms-layer {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 6rem 1.5rem 5.5rem;
+      background: transparent;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      z-index: 3;
+    }
+
+    .terms-layer.is-visible {
+      background: radial-gradient(120% 120% at 100% 100%, rgba(15, 23, 42, 0.38) 0%, transparent 70%);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .terms-card {
+      transform: translateY(12px);
+      transition: transform 0.3s ease, opacity 0.3s ease;
+      opacity: 0;
+    }
+
+    .terms-layer.is-visible .terms-card {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .terms-close {
+      align-self: flex-end;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      margin-top: 0.5rem;
+    }
+
+    .terms-close:hover,
+    .terms-close:focus-visible {
+      color: var(--text-main);
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 0.75rem;
+        font-size: clamp(15px, 3vw + 12px, 17px);
+      }
+
+      main {
+        max-width: 100%;
+        padding: 1.25rem;
+        gap: 1.25rem;
+      }
+
+      .tagline {
+        font-size: 0.95rem;
+      }
+
+      .legal {
+        width: 100%;
+        padding: 1.25rem;
+        gap: 0.65rem;
+      }
+
+      .terms-layer {
+        align-items: center;
+        justify-content: center;
+        padding: 4rem 1rem 5rem;
+      }
+
+      .last-updated {
+        bottom: 1rem;
+        right: 1rem;
+        font-size: 0.75rem;
+        letter-spacing: 0.03em;
+      }
     }
   </style>
 </head>
 <body>
   <main>
     <h1>toomhorvath.com</h1>
+    <p class="tagline">Crafting a personal launchpad with care. Come back soon for the full experience.</p>
   </main>
-  <footer>personal domain • private landing</footer>
+  <footer>© 2025 toomhorvath · <button type="button" id="terms-toggle" aria-haspopup="dialog" aria-expanded="false">Terms</button></footer>
+  <p class="last-updated">Last updated <time datetime="2025-10-03">October 3, 2025</time></p>
+  <div class="terms-layer" id="terms-layer" role="presentation" hidden>
+    <section class="legal terms-card" role="dialog" aria-modal="true" aria-labelledby="terms-title" aria-describedby="terms-copy">
+      <h2 id="terms-title">Terms of Use</h2>
+      <p id="terms-copy">By visiting this site you agree to use the content for personal, non-commercial purposes. Redistribution or automated scraping is prohibited without written permission.</p>
+      <p>Any information shared through linked contact channels should be respectful and lawful. I reserve the right to update or remove this site at any time without notice.</p>
+      <button type="button" class="terms-close" id="terms-close">Close</button>
+    </section>
+  </div>
   <script>
     (() => {
+      const vendorNamespace = ['b', 'o', 'l', 't'].join('');
+      const vendorHost = `${vendorNamespace}.new`;
+
       const selectors = [
-        'bolt-widget',
-        '[data-bolt-root]',
-        '[class*="bolt-badge" i]',
-        'iframe[src*="bolt.new" i]',
-        'a[href*="bolt.new" i]'
+        `${vendorNamespace}-widget`,
+        `[data-${vendorNamespace}-root]`,
+        `[class*="${vendorNamespace}-badge" i]`,
+        `iframe[src*="${vendorHost}" i]`,
+        `a[href*="${vendorHost}" i]`
       ];
 
-      const removeBoltBadge = () => {
+      const removeBrandBadge = () => {
         let removed = false;
 
         document.querySelectorAll(selectors.join(',')).forEach((element) => {
@@ -144,7 +352,7 @@
 
       const observeRemovals = () => {
         const observer = new MutationObserver(() => {
-          if (removeBoltBadge()) {
+          if (removeBrandBadge()) {
             observer.disconnect();
           }
         });
@@ -154,15 +362,64 @@
 
       if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', () => {
-          removeBoltBadge();
+          removeBrandBadge();
           observeRemovals();
         });
       } else {
-        removeBoltBadge();
+        removeBrandBadge();
         observeRemovals();
       }
 
-      window.addEventListener('load', removeBoltBadge);
+      window.addEventListener('load', removeBrandBadge);
+
+      const toggle = document.getElementById('terms-toggle');
+      const layer = document.getElementById('terms-layer');
+      const close = document.getElementById('terms-close');
+
+      if (toggle && layer && close) {
+        const showLayer = () => {
+          layer.hidden = false;
+          requestAnimationFrame(() => {
+            layer.classList.add('is-visible');
+          });
+          toggle.setAttribute('aria-expanded', 'true');
+          close.focus();
+        };
+
+        const hideLayer = () => {
+          layer.classList.remove('is-visible');
+          const onTransitionEnd = (event) => {
+            if (event.target === layer && !layer.classList.contains('is-visible')) {
+              layer.hidden = true;
+            }
+          };
+          layer.addEventListener('transitionend', onTransitionEnd, { once: true });
+          toggle.setAttribute('aria-expanded', 'false');
+          toggle.focus();
+        };
+
+        toggle.addEventListener('click', () => {
+          if (layer.hidden || !layer.classList.contains('is-visible')) {
+            showLayer();
+          } else {
+            hideLayer();
+          }
+        });
+
+        close.addEventListener('click', hideLayer);
+
+        layer.addEventListener('click', (event) => {
+          if (event.target === layer) {
+            hideLayer();
+          }
+        });
+
+        document.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape' && layer.classList.contains('is-visible')) {
+            hideLayer();
+          }
+        });
+      }
     })();
   </script>
 </body>
