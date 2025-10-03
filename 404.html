@@ -124,5 +124,54 @@
     <p>404</p>
   </main>
   <footer>personal domain • private landing</footer>
+  <script>
+    (() => {
+      const selectors = [
+        'bolt-widget',
+        '[data-bolt-root]',
+        '[class*="bolt-badge" i]',
+        'iframe[src*="bolt.new" i]',
+        'a[href*="bolt.new" i]'
+      ];
+
+      const removeBoltBadge = () => {
+        let removed = false;
+
+        document.querySelectorAll(selectors.join(',')).forEach((element) => {
+          if (element.tagName === 'A') {
+            const container = element.closest('div, aside, section, footer');
+            (container && container.childElementCount === 1 ? container : element).remove();
+          } else {
+            element.remove();
+          }
+          removed = true;
+        });
+
+        return removed;
+      };
+
+      const observeRemovals = () => {
+        const observer = new MutationObserver(() => {
+          if (removeBoltBadge()) {
+            observer.disconnect();
+          }
+        });
+
+        observer.observe(document.body, { childList: true, subtree: true });
+      };
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => {
+          removeBoltBadge();
+          observeRemovals();
+        });
+      } else {
+        removeBoltBadge();
+        observeRemovals();
+      }
+
+      window.addEventListener('load', removeBoltBadge);
+    })();
+  </script>
 </body>
 </html>
