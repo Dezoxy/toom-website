@@ -1,577 +1,233 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="robots" content="noindex, nofollow, noarchive">
-  <meta name="color-scheme" content="dark light">
-  <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
-  <meta http-equiv="Permissions-Policy" content="geolocation=(), microphone=(), camera=(), payment=(), usb=(), interest-cohort=()">
-  <title>toomhorvath.com — Personal Launchpad</title>
-  <meta name="description" content="Personal landing page for toomhorvath — updates, terms, and contact information coming soon.">
-  <style>
-    *, *::before, *::after {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
-    :root {
-      --bg-start: #f5f7fa;
-      --bg-end: #e3edf7;
-      --bg-accent-1: rgba(255, 221, 227, 0.75);
-      --bg-accent-2: rgba(209, 227, 255, 0.75);
-      --bg-accent-3: rgba(255, 246, 193, 0.6);
-      --text-main: #1a1a1a;
-      --text-muted: #6b6b6b;
-      --text-soft: #404040;
-    }
-
-    @media (prefers-color-scheme: dark) {
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Toomhorvath Services</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
       :root {
-        --bg-start: #0b1220;
-        --bg-end: #050914;
-        --bg-accent-1: rgba(59, 130, 246, 0.28);
-        --bg-accent-2: rgba(139, 92, 246, 0.24);
-        --bg-accent-3: rgba(236, 72, 153, 0.22);
-        --text-main: #f5f5f5;
-        --text-muted: #9ca3af;
-        --text-soft: #d1d5db;
-      }
-    }
-
-    html {
-      height: 100%;
-    }
-
-    body {
-      min-height: 100%;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-      font-size: clamp(15px, 1.2vw + 12px, 18px);
-      line-height: 1.65;
-      background:
-        radial-gradient(1200px circle at 0% -10%, var(--bg-accent-1) 0%, transparent 60%),
-        radial-gradient(1000px circle at 100% 0%, var(--bg-accent-2) 0%, transparent 65%),
-        radial-gradient(800px circle at 50% 120%, var(--bg-accent-3) 0%, transparent 70%),
-        linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
-      color: var(--text-main);
-      padding: 1rem;
-      position: relative;
-      text-align: center;
-    }
-
-    body::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(ellipse at center, transparent 0%, rgba(0, 0, 0, 0.15) 100%);
-      pointer-events: none;
-    }
-
-    @media (prefers-color-scheme: dark) {
-      body::before {
-        background: radial-gradient(ellipse at center, transparent 0%, rgba(0, 0, 0, 0.4) 100%);
-      }
-    }
-
-    main {
-      z-index: 1;
-      text-align: center;
-      animation: fadeIn 1.2s ease-out;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 1.5rem;
-      padding: 1.5rem;
-      max-width: min(90vw, 34rem);
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      main {
-        animation: none;
-      }
-      h1 {
-        animation: none;
-        opacity: 1;
-      }
-    }
-
-    @keyframes fadeIn {
-      from {
-        opacity: 0;
-        transform: translateY(8px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    h1 {
-      font-size: clamp(1.75rem, 5vw, 3.5rem);
-      font-weight: 300;
-      letter-spacing: -0.02em;
-      line-height: 1.2;
-      opacity: 0;
-      animation: titleReveal 2.4s ease-out forwards;
-    }
-
-    @keyframes titleReveal {
-      from {
-        opacity: 0;
-        transform: translateY(12px);
-        filter: blur(6px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-        filter: blur(0);
-      }
-    }
-
-    .tagline {
-      font-size: 1rem;
-      color: var(--text-soft);
-      font-weight: 300;
-      line-height: 1.6;
-      max-width: 28rem;
-    }
-
-    .welcome-layer {
-      position: fixed;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      gap: 0;
-      padding: 3rem 1.5rem;
-      background:
-        radial-gradient(1200px circle at 50% 10%, rgba(255, 255, 255, 0.72) 0%, transparent 70%),
-        radial-gradient(1200px circle at 50% 110%, rgba(15, 23, 42, 0.58) 0%, transparent 70%),
-        rgba(4, 7, 17, 0.55);
-      color: var(--text-main);
-      text-align: center;
-      z-index: 5;
-      opacity: 1;
-      backdrop-filter: blur(18px);
-      transition: opacity 0.6s ease, backdrop-filter 0.6s ease;
-      cursor: pointer;
-    }
-
-    .welcome-layer.is-hidden {
-      opacity: 0;
-      pointer-events: none;
-      backdrop-filter: blur(0);
-    }
-
-    .welcome-message {
-      font-size: clamp(2.2rem, 10vw, 5rem);
-      font-weight: 200;
-      letter-spacing: -0.02em;
-    }
-
-    @media (prefers-color-scheme: dark) {
-      .welcome-layer {
-        background:
-          radial-gradient(1200px circle at 50% 10%, rgba(59, 130, 246, 0.32) 0%, transparent 72%),
-          radial-gradient(1200px circle at 50% 110%, rgba(236, 72, 153, 0.28) 0%, transparent 72%),
-          rgba(4, 7, 17, 0.72);
-        color: rgba(248, 250, 252, 0.95);
+        color-scheme: light dark;
+        --bg-gradient: radial-gradient(
+            circle at top left,
+            rgba(54, 197, 240, 0.35),
+            transparent 55%
+          ),
+          radial-gradient(
+            circle at bottom right,
+            rgba(110, 93, 255, 0.35),
+            transparent 50%
+          ),
+          #0f172a;
+        --card-bg: rgba(15, 23, 42, 0.78);
+        --card-border: rgba(255, 255, 255, 0.08);
+        --text-primary: #f8fafc;
+        --text-secondary: rgba(248, 250, 252, 0.7);
+        --accent: #38bdf8;
+        --accent-hover: #0ea5e9;
+        --shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.65);
       }
 
-    }
-
-    .legal {
-      --card-bg: rgba(255, 255, 255, 0.6);
-      --card-shadow: 0 25px 60px -24px rgba(15, 23, 42, 0.35);
-      text-align: left;
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-      padding: 1.5rem;
-      border-radius: 1rem;
-      background: var(--card-bg);
-      backdrop-filter: blur(14px);
-      box-shadow: var(--card-shadow);
-      width: min(100%, 26rem);
-    }
-
-    @media (prefers-color-scheme: dark) {
-      .legal {
-        --card-bg: rgba(15, 23, 42, 0.55);
-        --card-shadow: 0 25px 80px -30px rgba(2, 6, 23, 0.75);
+      * {
+        box-sizing: border-box;
       }
 
-      .terms-card::after {
-        filter: drop-shadow(0 12px 22px rgba(2, 6, 23, 0.6));
-      }
-    }
-
-    .legal h2 {
-      font-size: 1rem;
-      text-transform: uppercase;
-      letter-spacing: 0.16em;
-      font-weight: 500;
-      color: var(--text-muted);
-    }
-
-    .legal p {
-      font-size: 0.95rem;
-      line-height: 1.6;
-      color: var(--text-main);
-    }
-
-    .legal a {
-      color: inherit;
-      text-decoration: underline;
-      text-decoration-thickness: 1px;
-      text-underline-offset: 4px;
-    }
-
-    .site-meta {
-      position: fixed;
-      left: 50%;
-      bottom: calc(env(safe-area-inset-bottom, 0px) + 1.5rem);
-      transform: translateX(-50%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.4rem;
-      text-align: center;
-      z-index: 2;
-    }
-
-    footer {
-      font-size: 0.75rem;
-      color: var(--text-muted);
-      letter-spacing: 0.02em;
-    }
-
-    .last-updated {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      margin: 0;
-    }
-
-    footer button {
-      appearance: none;
-      border: none;
-      background: none;
-      padding: 0;
-      margin: 0;
-      font: inherit;
-      color: inherit;
-      cursor: pointer;
-      text-decoration: none;
-    }
-
-    footer button:hover,
-    footer button:focus-visible {
-      text-decoration: underline;
-    }
-
-    .terms-layer {
-      position: fixed;
-      inset: 0;
-      background: transparent;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.25s ease;
-      z-index: 3;
-    }
-
-    .terms-layer.is-visible {
-      background: radial-gradient(120% 120% at 100% 100%, rgba(15, 23, 42, 0.38) 0%, transparent 70%);
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .terms-card {
-      position: absolute;
-      top: var(--terms-anchor-y, 50%);
-      left: var(--terms-anchor-x, 50%);
-      transform: translate(-50%, calc(-100% - 22px)) scale(0.97);
-      opacity: 0;
-      min-width: min(26rem, calc(100vw - 2rem));
-      max-width: min(26rem, calc(100vw - 2rem));
-      transition: opacity 0.3s ease, transform 0.3s ease;
-    }
-
-    .terms-card::after {
-      content: '';
-      position: absolute;
-      top: 100%;
-      left: 50%;
-      transform: translateX(-50%);
-      border: 12px solid transparent;
-      border-top-color: var(--card-bg);
-      filter: drop-shadow(0 10px 16px rgba(15, 23, 42, 0.25));
-      pointer-events: none;
-    }
-
-    .terms-layer.is-visible .terms-card {
-      transform: translate(-50%, calc(-100% - 18px)) scale(1);
-      opacity: 1;
-    }
-
-    .terms-close {
-      align-self: flex-end;
-      background: none;
-      border: none;
-      color: var(--text-muted);
-      font-size: 0.85rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      cursor: pointer;
-      margin-top: 0.5rem;
-    }
-
-    .terms-close:hover,
-    .terms-close:focus-visible {
-      color: var(--text-main);
-    }
-
-    @media (max-width: 640px) {
       body {
-        padding: 0.75rem;
-        font-size: clamp(15px, 3vw + 12px, 17px);
+        margin: 0;
+        min-height: 100vh;
+        font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        background: var(--bg-gradient);
+        color: var(--text-primary);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: clamp(2rem, 3vw, 4rem) clamp(1.5rem, 5vw, 6rem);
       }
 
       main {
-        max-width: 100%;
-        padding: 1.25rem;
-        gap: 1.25rem;
+        width: min(1120px, 100%);
+        display: grid;
+        gap: clamp(2rem, 4vw, 4rem);
       }
 
-      .tagline {
+      header {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+        text-align: center;
+      }
+
+      header h1 {
+        margin: 0;
+        font-size: clamp(2.5rem, 5vw, 3.5rem);
+        font-weight: 700;
+        letter-spacing: -0.04em;
+      }
+
+      header p {
+        margin: 0 auto;
+        max-width: 680px;
+        font-size: clamp(1rem, 2vw, 1.25rem);
+        line-height: 1.7;
+        color: var(--text-secondary);
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-self: center;
+        padding: 0.35rem 0.9rem;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        background: rgba(15, 23, 42, 0.5);
+        font-size: 0.85rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        font-weight: 600;
+        color: rgba(248, 250, 252, 0.8);
+      }
+
+      .services {
+        display: grid;
+        gap: clamp(1.5rem, 2.5vw, 2.5rem);
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      }
+
+      .card {
+        background: var(--card-bg);
+        backdrop-filter: blur(16px);
+        border: 1px solid var(--card-border);
+        border-radius: 20px;
+        padding: clamp(1.5rem, 2vw, 2.25rem);
+        display: grid;
+        gap: 1.5rem;
+        box-shadow: var(--shadow);
+        transition: transform 150ms ease, border-color 150ms ease;
+      }
+
+      .card:hover {
+        transform: translateY(-6px);
+        border-color: rgba(56, 189, 248, 0.35);
+      }
+
+      .card h2 {
+        margin: 0;
+        font-size: 1.5rem;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      .card p {
+        margin: 0;
+        font-size: 1rem;
+        line-height: 1.6;
+        color: var(--text-secondary);
+      }
+
+      .card a {
+        justify-self: start;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.75rem 1.25rem;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #0f172a;
+        text-decoration: none;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        box-shadow: 0 10px 25px -10px rgba(56, 189, 248, 0.75);
+        transition: background 150ms ease, transform 150ms ease;
+      }
+
+      .card a:hover {
+        background: var(--accent-hover);
+        transform: translateY(-2px);
+      }
+
+      footer {
+        text-align: center;
         font-size: 0.95rem;
+        color: rgba(248, 250, 252, 0.55);
       }
 
-      .welcome-layer {
-        padding: 2.5rem 1.25rem;
-      }
-
-      .welcome-message {
-        font-size: clamp(1.8rem, 10vw, 3.4rem);
-      }
-
-      .legal {
-        width: 100%;
-        padding: 1.25rem;
-        gap: 0.65rem;
-      }
-
-      .site-meta {
-        gap: 0.3rem;
-        bottom: calc(env(safe-area-inset-bottom, 0px) + 1rem);
-        width: 100%;
-        padding: 0 1rem;
-      }
-
-      .last-updated {
-        font-size: 0.7rem;
-        letter-spacing: 0.03em;
-      }
-
-      .terms-card {
-        min-width: min(24rem, calc(100vw - 1.5rem));
-        max-width: min(24rem, calc(100vw - 1.5rem));
-      }
-    }
-  </style>
-</head>
-<body>
-  <div class="welcome-layer" id="welcome-layer" role="status" aria-live="polite">
-    <p class="welcome-message">Welcome</p>
-  </div>
-  <main>
-    <h1>toomhorvath.com</h1>
-    <p class="tagline">Crafting a personal launchpad with care. Come back soon for the full experience.</p>
-  </main>
-  <div class="site-meta" role="contentinfo">
-    <footer>© 2025 toomhorvath · <button type="button" id="terms-toggle" aria-haspopup="dialog" aria-expanded="false">Terms</button></footer>
-    <p class="last-updated">Last updated <time datetime="2025-10-03">October 3, 2025</time></p>
-  </div>
-  <div class="terms-layer" id="terms-layer" role="presentation" hidden>
-    <section class="legal terms-card" role="dialog" aria-modal="true" aria-labelledby="terms-title" aria-describedby="terms-copy">
-      <h2 id="terms-title">Terms of Use</h2>
-      <p id="terms-copy">By visiting this site you agree to use the content for personal, non-commercial purposes. Redistribution or automated scraping is prohibited without written permission.</p>
-      <p>Any information shared through linked contact channels should be respectful and lawful. I reserve the right to update or remove this site at any time without notice.</p>
-      <button type="button" class="terms-close" id="terms-close">Close</button>
-    </section>
-  </div>
-  <script>
-    (() => {
-      const vendorNamespace = ['b', 'o', 'l', 't'].join('');
-      const vendorHost = `${vendorNamespace}.new`;
-
-      const selectors = [
-        `${vendorNamespace}-widget`,
-        `[data-${vendorNamespace}-root]`,
-        `[class*="${vendorNamespace}-badge" i]`,
-        `iframe[src*="${vendorHost}" i]`,
-        `a[href*="${vendorHost}" i]`
-      ];
-
-      const removeBrandBadge = () => {
-        let removed = false;
-
-        document.querySelectorAll(selectors.join(',')).forEach((element) => {
-          if (element.tagName === 'A') {
-            const container = element.closest('div, aside, section, footer');
-            (container && container.childElementCount === 1 ? container : element).remove();
-          } else {
-            element.remove();
-          }
-          removed = true;
-        });
-
-        return removed;
-      };
-
-      const observeRemovals = () => {
-        const observer = new MutationObserver(() => {
-          if (removeBrandBadge()) {
-            observer.disconnect();
-          }
-        });
-
-        observer.observe(document.body, { childList: true, subtree: true });
-      };
-
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', () => {
-          removeBrandBadge();
-          observeRemovals();
-        });
-      } else {
-        removeBrandBadge();
-        observeRemovals();
-      }
-
-      window.addEventListener('load', removeBrandBadge);
-
-      const toggle = document.getElementById('terms-toggle');
-      const layer = document.getElementById('terms-layer');
-      const close = document.getElementById('terms-close');
-      const welcomeLayer = document.getElementById('welcome-layer');
-
-      if (toggle && layer && close) {
-        const setTermsAnchor = () => {
-          const rect = toggle.getBoundingClientRect();
-          const anchorX = Math.min(window.innerWidth - 20, Math.max(20, rect.left + rect.width / 2));
-          const anchorY = rect.top;
-          layer.style.setProperty('--terms-anchor-x', `${anchorX}px`);
-          layer.style.setProperty('--terms-anchor-y', `${anchorY}px`);
-        };
-
-        const handleReposition = () => {
-          if (!layer.classList.contains('is-visible')) {
-            return;
-          }
-          setTermsAnchor();
-        };
-
-        const attachAnchorListeners = () => {
-          setTermsAnchor();
-          window.addEventListener('resize', handleReposition);
-          window.addEventListener('orientationchange', handleReposition);
-          window.addEventListener('scroll', handleReposition, { passive: true });
-        };
-
-        const detachAnchorListeners = () => {
-          window.removeEventListener('resize', handleReposition);
-          window.removeEventListener('orientationchange', handleReposition);
-          window.removeEventListener('scroll', handleReposition);
-        };
-
-        const showLayer = () => {
-          layer.hidden = false;
-          attachAnchorListeners();
-          requestAnimationFrame(() => {
-            setTermsAnchor();
-            layer.classList.add('is-visible');
-          });
-          toggle.setAttribute('aria-expanded', 'true');
-          close.focus();
-        };
-
-        const hideLayer = () => {
-          layer.classList.remove('is-visible');
-          const onTransitionEnd = (event) => {
-            if (event.target === layer && !layer.classList.contains('is-visible')) {
-              layer.hidden = true;
-            }
-          };
-          layer.addEventListener('transitionend', onTransitionEnd, { once: true });
-          detachAnchorListeners();
-          toggle.setAttribute('aria-expanded', 'false');
-          toggle.focus();
-        };
-
-        toggle.addEventListener('click', () => {
-          if (layer.hidden || !layer.classList.contains('is-visible')) {
-            showLayer();
-          } else {
-            hideLayer();
-          }
-        });
-
-        close.addEventListener('click', hideLayer);
-
-        layer.addEventListener('click', (event) => {
-          if (event.target === layer) {
-            hideLayer();
-          }
-        });
-
-        document.addEventListener('keydown', (event) => {
-          if (event.key === 'Escape' && layer.classList.contains('is-visible')) {
-            hideLayer();
-          }
-        });
-      }
-
-      if (welcomeLayer) {
-        let dismissed = false;
-
-        const hideWelcome = () => {
-          if (dismissed) {
-            return;
-          }
-          dismissed = true;
-          welcomeLayer.classList.add('is-hidden');
-          welcomeLayer.addEventListener('transitionend', (event) => {
-            if (event.target === welcomeLayer) {
-              welcomeLayer.remove();
-            }
-          }, { once: true });
-        };
-
-        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (prefersReducedMotion) {
-          hideWelcome();
-        } else {
-          setTimeout(hideWelcome, 2000);
+      @media (max-width: 720px) {
+        body {
+          padding: 2rem 1.25rem;
         }
 
-        welcomeLayer.addEventListener('click', hideWelcome);
-
-        document.addEventListener('keydown', (event) => {
-          if (event.key === 'Escape') {
-            hideWelcome();
-          }
-        });
+        .card {
+          gap: 1.25rem;
+        }
       }
-    })();
-  </script>
-</body>
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <span class="eyebrow">Welcome to the Toomhorvath toolbox</span>
+        <h1>Your automations and media services in one place</h1>
+        <p>
+          Launch the tools that power your workflows, observability, and media
+          experiences. Each service is hosted behind Cloudflare, so you always
+          reach the secure, production-ready endpoint.
+        </p>
+      </header>
+
+      <section class="services">
+        <article class="card">
+          <h2>Automation Orchestrator</h2>
+          <p>
+            Trigger complex workflows, manage integrations, and visualize your
+            automation stack inside n8n.
+          </p>
+          <a href="https://n8n.toomhorvath.com">Open n8n</a>
+        </article>
+
+        <article class="card">
+          <h2>AI Agent Lab</h2>
+          <p>
+            Experiment with autonomous agent chains, tune prompts, and ship
+            automations faster with the Auto-GPT runner.
+          </p>
+          <a href="https://autogpt.toomhorvath.com">Open AutoGPT</a>
+        </article>
+
+        <article class="card">
+          <h2>Plex Watcher</h2>
+          <p>
+            Monitor Plex activity in real time, keep an eye on who is watching,
+            and spot performance issues early.
+          </p>
+          <a href="https://plexwatcher.toomhorvath.com">Open PlexWatcher</a>
+        </article>
+
+        <article class="card">
+          <h2>Tautulli Insights</h2>
+          <p>
+            Dive deep into detailed analytics for your Plex library to
+            understand media usage trends and server health.
+          </p>
+          <a href="https://tautulli.toomhorvath.com">Open Tautulli</a>
+        </article>
+
+        <article class="card">
+          <h2>Task Manager Portal</h2>
+          <p>
+            Keep projects on track with a simple dashboard view of schedules,
+            progress, and outstanding tasks.
+          </p>
+          <a href="https://tm.toomhorvath.com">Open Task Manager</a>
+        </article>
+      </section>
+
+      <footer>
+        Running from GitHub Pages via Cloudflare to keep your stack close at hand.
+      </footer>
+    </main>
+  </body>
 </html>
