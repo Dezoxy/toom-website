@@ -390,7 +390,7 @@
         margin-top: 2rem;
         display: grid;
         gap: clamp(1.5rem, 3vw, 2rem);
-        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
       }
 
       .service-card {
@@ -492,17 +492,19 @@
         font-size: 0.95rem;
         color: rgba(248, 250, 252, 0.85);
         font-weight: 500;
+        overflow-wrap: anywhere;
       }
 
       .service-link {
         display: inline-flex;
         align-items: center;
-        gap: 0.4rem;
-        margin-top: 0.25rem;
+        gap: 0.45rem;
+        margin-top: auto;
+        padding-top: 0.45rem;
         font-weight: 600;
         color: var(--accent);
         text-decoration: none;
-        font-size: 0.95rem;
+        font-size: 1rem;
       }
 
       .service-link::after {
