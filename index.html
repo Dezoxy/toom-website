@@ -725,7 +725,6 @@
             keeping your Mac snapshots resilient.
           </p>
           <div class="hero-actions">
-            <a class="button primary" href="https://autogpt.toomhorvath.com">Spin up an agent</a>
             <button class="button ghost" type="button" data-scroll-target="#services">
               Browse the control board
             </button>
@@ -798,17 +797,24 @@
 
     <script>
       document.addEventListener('DOMContentLoaded', () => {
-        const observer = new IntersectionObserver(
-          (entries) => {
-            entries.forEach((entry) => {
-              if (entry.isIntersecting) {
-                entry.target.classList.add('in-view');
-                observer.unobserve(entry.target);
-              }
-            });
-          },
-          { threshold: 0.15 }
-        );
+        const observer = 'IntersectionObserver' in window
+          ? new IntersectionObserver(
+              (entries) => {
+                entries.forEach((entry) => {
+                  if (entry.isIntersecting) {
+                    entry.target.classList.add('in-view');
+                    observer.unobserve(entry.target);
+                  }
+                });
+              },
+              { threshold: 0.15 }
+            )
+          : {
+              observe(target) {
+                target.classList.add('in-view');
+              },
+              unobserve() {}
+            };
 
         document.querySelectorAll('[data-animate]').forEach((el) => observer.observe(el));
 
@@ -824,18 +830,6 @@
             lastCheck: '58 s ago',
             host: 'n8n.toomhorvath.com',
             short: 'n8n'
-          },
-          {
-            name: 'AI Agent Lab',
-            description:
-              'Spin up experimental agent chains, tune prompts, and deploy Auto-GPT flows in an isolated testbed.',
-            url: 'https://autogpt.toomhorvath.com',
-            category: 'Automation',
-            status: 'degraded',
-            latency: '98 ms',
-            lastCheck: '1 m ago',
-            host: 'autogpt.toomhorvath.com',
-            short: 'AutoGPT'
           },
           {
             name: 'Prowlarr Indexer Hub',
