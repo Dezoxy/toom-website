@@ -529,6 +529,102 @@
         font-size: 0.95rem;
       }
 
+      .terraform-section {
+        display: grid;
+        gap: 1.25rem;
+      }
+
+      .terraform-grid {
+        display: grid;
+        gap: 1.25rem;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+        align-items: start;
+      }
+
+      .terraform-card {
+        background: var(--surface-strong);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: clamp(1.2rem, 3vw, 1.6rem);
+        box-shadow: var(--shadow-xl);
+      }
+
+      .terraform-card__header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+      }
+
+      .micro-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.2rem 0.7rem;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        color: rgba(148, 163, 184, 0.85);
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        background: rgba(15, 23, 42, 0.6);
+      }
+
+      .code-block {
+        margin-top: 1rem;
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 1rem 1.2rem;
+        font-family: 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+        font-size: 0.9rem;
+        line-height: 1.5;
+        max-height: 420px;
+        overflow: auto;
+        color: rgba(226, 232, 240, 0.9);
+      }
+
+      .code-block code {
+        display: block;
+        white-space: pre;
+      }
+
+      .terraform-meta {
+        display: grid;
+        gap: 0.9rem;
+      }
+
+      .meta-box {
+        background: rgba(15, 23, 42, 0.82);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 1rem 1.15rem;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+      }
+
+      .meta-label {
+        display: block;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        color: rgba(148, 163, 184, 0.8);
+      }
+
+      .meta-value {
+        display: block;
+        font-size: 1.1rem;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      .meta-hint {
+        margin: 0.35rem 0 0;
+        color: var(--text-secondary);
+        font-size: 0.95rem;
+        line-height: 1.5;
+      }
+
       .timeline {
         margin-top: 2.5rem;
         display: grid;
@@ -637,6 +733,10 @@
         .hero-dashboard {
           grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
         }
+
+        .terraform-grid {
+          grid-template-columns: 1fr;
+        }
       }
 
       @media (max-width: 720px) {
@@ -706,52 +806,56 @@
         <span>Home lab · Zero trust perimeter</span>
       </div>
       <div class="header-actions">
-        <a class="button ghost" href="https://status.toomhorvath.com">Status API</a>
-        <a class="button primary" href="https://n8n.toomhorvath.com">Launch orchestration</a>
+        <a class="button ghost" href="https://status.toomhorvath.com">Status board</a>
+        <a class="button primary" href="https://grafana.toomhorvath.com">Open Grafana</a>
       </div>
     </header>
 
     <main>
       <section class="hero shell" data-animate>
         <div class="hero-copy">
-          <span class="eyebrow">Mission control</span>
+          <span class="eyebrow">Cloudflare zero trust</span>
           <h1>
-            Automations, media, and backups orchestrated with
-            <span class="hero-rotate" data-rotate='["confidence","clarity","control"]'>confidence</span>.
+            Terraform-managed tunnel for the homelab, kept
+            <span class="hero-rotate" data-rotate='["zero trust","observable","always-on"]'>zero trust</span>
+            by default.
           </h1>
           <p>
-            Dock at the command center for the services powering your home lab: hardened endpoints,
-            Cloudflare Access in front of every entryway, and visibility into the Time Machine vault
-            keeping your Mac snapshots resilient.
+            Every ingress rule lives in code: Cloudflare Access at the edge, `cloudflared` inside the
+            network, and a safety net 404 for unknown subdomains. This is the live blueprint behind
+            the lab.
           </p>
           <div class="hero-actions">
+            <button class="button primary" type="button" data-scroll-target="#terraform">
+              View terraform spec
+            </button>
             <button class="button ghost" type="button" data-scroll-target="#services">
-              Browse the control board
+              Browse ingress map
             </button>
           </div>
         </div>
         <div class="hero-dashboard" data-animate>
           <div class="metric">
-            <span class="metric-label">Active services</span>
+            <span class="metric-label">Ingress rules</span>
             <span class="metric-value"><span data-total-services>0</span></span>
-            <span class="metric-desc">Production endpoints behind Cloudflare</span>
+            <span class="metric-desc">Terraform-managed hosts via cloudflared</span>
           </div>
           <div class="metric">
-            <span class="metric-label">Online this minute</span>
+            <span class="metric-label">Operational</span>
             <span class="metric-value"
               ><span data-online-services>0</span>/<span data-total-services>0</span></span
             >
-            <span class="metric-desc">Monitored via health checks</span>
+            <span class="metric-desc">Zero Trust checks at the edge</span>
           </div>
           <div class="metric">
-            <span class="metric-label">Last backup</span>
+            <span class="metric-label">Last rollout</span>
             <span class="metric-value"><span data-last-backup-value>just now</span></span>
-            <span class="metric-desc">Headless Time Machine vault</span>
+            <span class="metric-desc">Terraform apply from GitHub Actions</span>
           </div>
           <div class="metric">
-            <span class="metric-label">Automation queue</span>
+            <span class="metric-label">Tunnel jobs</span>
             <span class="metric-value"><span data-automation-queue>0</span> jobs</span>
-            <span class="metric-desc">Flows in motion (n8n + agents)</span>
+            <span class="metric-desc">cloudflared + cron flows in motion</span>
           </div>
         </div>
       </section>
@@ -760,8 +864,8 @@
         <div class="section-head" data-animate>
           <h2>Service control center</h2>
           <p>
-            Launch into the tools that automate workflows, stream your media, and keep backups in
-            stride. Filter by focus to surface exactly what you need right now.
+            The ingress map for the Zero Trust perimeter. Filter by focus to surface the tunnelled
+            services you need right now.
           </p>
         </div>
         <div class="filter-bar" data-animate>
@@ -769,7 +873,9 @@
           <div class="filter-controls">
             <button class="filter-button is-active" type="button" data-filter="all">All</button>
             <button class="filter-button" type="button" data-filter="Automation">Automation</button>
-            <button class="filter-button" type="button" data-filter="Media">Media &amp; streaming</button>
+            <button class="filter-button" type="button" data-filter="Media &amp; streaming">
+              Media &amp; streaming
+            </button>
             <button class="filter-button" type="button" data-filter="Infrastructure">
               Infrastructure
             </button>
@@ -778,12 +884,52 @@
         <div class="service-grid" id="serviceGrid" data-animate></div>
       </section>
 
+      <section class="shell terraform-section" id="terraform">
+        <div class="section-head" data-animate>
+          <h2>Terraform blueprint</h2>
+          <p>
+            The ingress map below is generated from a single
+            <code>cloudflare_zero_trust_tunnel_cloudflared_config</code> resource. The catch-all rule
+            returns 404s for unknown hosts, keeping the perimeter predictable.
+          </p>
+        </div>
+        <div class="terraform-grid">
+          <article class="terraform-card" data-animate>
+            <div class="terraform-card__header">
+              <div>
+                <span class="micro-label">resource</span>
+                <h3>cloudflare_zero_trust_tunnel_cloudflared_config</h3>
+              </div>
+              <span class="status-badge status-operational">Catch-all 404 ready</span>
+            </div>
+            <pre class="code-block"><code id="terraformSnippet"></code></pre>
+          </article>
+          <div class="terraform-meta" data-animate>
+            <div class="meta-box">
+              <span class="meta-label">Tunnel</span>
+              <span class="meta-value">45d4cf36-1b6e-4b88-ad13-24de351681a2</span>
+              <p class="meta-hint">toom.homelab with warp routing enabled.</p>
+            </div>
+            <div class="meta-box">
+              <span class="meta-label">Account</span>
+              <span class="meta-value">variable("account_id")</span>
+              <p class="meta-hint">Passed in via Terraform secrets.</p>
+            </div>
+            <div class="meta-box">
+              <span class="meta-label">Ingress map</span>
+              <span class="meta-value">10 hosts + catch-all</span>
+              <p class="meta-hint">Origin requests pinned with keep-alives and tuned timeouts.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="shell timeline">
         <div class="section-head" data-animate>
           <h2>Realtime logbook</h2>
           <p>
-            Quick highlights from the last deployment window. Every movement across automations,
-            media services, and backups lands here for an at-a-glance pulse check.
+            Highlights from the last apply window. Tunnel changes, Access enforcement, and service
+            rollouts land here for an at-a-glance pulse check.
           </p>
         </div>
         <ol class="timeline-list" id="timeline"></ol>
@@ -820,126 +966,306 @@
 
         const services = [
           {
-            name: 'Automation Orchestrator',
+            name: 'n8n Automations',
             description:
-              'Chain webhooks, schedule jobs, and visualize your automation stack end-to-end without leaving the browser.',
+              'Schedules, webhooks, and orchestrations enter through this tunnel before touching internal runners.',
             url: 'https://n8n.toomhorvath.com',
             category: 'Automation',
             status: 'operational',
             latency: '43 ms',
-            lastCheck: '58 s ago',
+            lastCheck: '30 s ago',
             host: 'n8n.toomhorvath.com',
+            target: 'http://n8n:5678',
             short: 'n8n'
           },
           {
             name: 'Prowlarr Indexer Hub',
             description:
-              'Centralize Usenet and torrent indexers, keep them healthy, and hand curated searches to Radarr and Sonarr.',
+              'Centralized torrent + Usenet indexers distributed to Radarr and Sonarr, hardened behind Cloudflare.',
             url: 'https://prowlarr.toomhorvath.com',
-            category: 'Media',
+            category: 'Media & streaming',
             status: 'operational',
             latency: '41 ms',
-            lastCheck: '3 m ago',
+            lastCheck: '2 m ago',
             host: 'prowlarr.toomhorvath.com',
+            target: 'http://prowlarr:9696',
             short: 'Prowlarr'
           },
           {
             name: 'Radarr Movie Automation',
             description:
-              'Automate discovery, quality upgrades, and library monitoring for the entire movie catalog.',
+              'Quality upgrades and downloads routed through the tunnel into the media backbone.',
             url: 'https://radarr.toomhorvath.com',
-            category: 'Media',
+            category: 'Media & streaming',
             status: 'operational',
             latency: '35 ms',
-            lastCheck: '2 m ago',
+            lastCheck: '90 s ago',
             host: 'radarr.toomhorvath.com',
+            target: 'http://radarr:7878',
             short: 'Radarr'
           },
           {
             name: 'Sonarr Series Manager',
             description:
-              'Track upcoming episodes, orchestrate downloads, and keep the series library ready to stream.',
+              'Episode tracking and automation with Cloudflare Access enforcing identity at the edge.',
             url: 'https://sonarr.toomhorvath.com',
-            category: 'Media',
+            category: 'Media & streaming',
             status: 'operational',
             latency: '38 ms',
-            lastCheck: '2 m ago',
+            lastCheck: '1 m ago',
             host: 'sonarr.toomhorvath.com',
+            target: 'http://sonarr:8989',
             short: 'Sonarr'
           },
           {
             name: 'Bazarr Subtitle Sync',
             description:
-              'Pair subtitles with every title, auto-sync priority languages, and spot gaps before movie night.',
+              'Subtitle fetching and sync jobs routed through zero trust before touching the library.',
             url: 'https://bazarr.toomhorvath.com',
-            category: 'Media',
+            category: 'Media & streaming',
             status: 'operational',
             latency: '52 ms',
-            lastCheck: '4 m ago',
+            lastCheck: '3 m ago',
             host: 'bazarr.toomhorvath.com',
+            target: 'http://bazarr:6767',
             short: 'Bazarr'
           },
           {
-            name: 'Lingarr Language Library',
+            name: 'Lingarr Translation Lab',
             description:
-              'AI-powered subtitle translations keep every track watchable in the languages your crew prefers.',
+              'AI subtitle translations operating in a maintenance ring while updates roll through.',
             url: 'https://lingarr.toomhorvath.com',
-            category: 'Media',
+            category: 'Media & streaming',
             status: 'maintenance',
             latency: '—',
             lastCheck: 'Maintenance window',
             host: 'lingarr.toomhorvath.com',
+            target: 'http://lingarr:9876',
             short: 'Lingarr'
           },
           {
             name: 'Tautulli Insights',
             description:
-              'Dive into Plex analytics to understand usage trends, streaming hotspots, and server health at a glance.',
+              'Analytics for Plex streaming health, gated by Cloudflare Access before touching dashboards.',
             url: 'https://tautulli.toomhorvath.com',
-            category: 'Media',
+            category: 'Media & streaming',
             status: 'operational',
             latency: '44 ms',
-            lastCheck: '5 m ago',
+            lastCheck: '4 m ago',
             host: 'tautulli.toomhorvath.com',
+            target: 'http://tautulli:8181',
             short: 'Tautulli'
           },
           {
-            name: 'qBittorrent Console',
+            name: 'qBittorrent Gateway',
             description:
-              'Manage download queues, update trackers, and shape traffic through a remote-friendly interface.',
+              'Queue management and tracker updates secured behind the tunnel at the network edge.',
             url: 'https://qb.toomhorvath.com',
             category: 'Infrastructure',
             status: 'operational',
             latency: '57 ms',
-            lastCheck: '90 s ago',
+            lastCheck: '45 s ago',
             host: 'qb.toomhorvath.com',
+            target: 'http://qbittorrent:8080',
             short: 'qBittorrent'
           },
           {
-            name: 'Flowsint Intelligence',
+            name: 'Grafana Observability',
             description:
-              'Analyze IPs, domain hygiene, fraud signals, and crypto activity in a single investigative console.',
-            url: 'https://flowsint.toomhorvath.com',
+              'Metrics, logs, and dashboards reachable only through the Cloudflare Zero Trust boundary.',
+            url: 'https://grafana.toomhorvath.com',
             category: 'Infrastructure',
             status: 'operational',
             latency: '49 ms',
             lastCheck: '42 s ago',
-            host: 'flowsint.toomhorvath.com',
-            short: 'Flowsint'
+            host: 'grafana.toomhorvath.com',
+            target: 'http://grafana:3000',
+            short: 'Grafana'
           },
           {
-            name: 'Time Machine Vault',
+            name: 'Plex Media Server',
             description:
-              'Monitor the headless Ubuntu VM safeguarding Time Machine backups with snapshots replicated off-site.',
-            url: 'https://tm.toomhorvath.com',
-            category: 'Infrastructure',
+              'Primary media endpoint, proxied through cloudflared with a keep-alive friendly policy.',
+            url: 'https://plex.toomhorvath.com',
+            category: 'Media & streaming',
             status: 'operational',
-            latency: 'LAN',
-            lastCheck: 'Just now',
-            host: 'tm.toomhorvath.com',
-            short: 'Time Machine'
+            latency: '48 ms',
+            lastCheck: '3 m ago',
+            host: 'plex.toomhorvath.com',
+            target: 'http://plex:32400',
+            short: 'Plex'
           }
         ];
+        const catchAllRuleCount = 1;
+        const terraformSnippet = `terraform {
+  required_providers {
+    cloudflare = {
+      source = "cloudflare/cloudflare"
+    }
+  }
+}
+
+variable "account_id" {
+  description = "Cloudflare account ID."
+  type        = string
+}
+
+resource "cloudflare_zero_trust_tunnel_cloudflared_config" "homelab_config" {
+  account_id = var.account_id
+  tunnel_id  = "45d4cf36-1b6e-4b88-ad13-24de351681a2" # toom.homelab
+
+  config {
+    # 1. n8n
+    ingress_rule {
+      hostname = "n8n.toomhorvath.com"
+      service  = "http://n8n:5678"
+      origin_request {
+        connect_timeout        = "30s"
+        keep_alive_connections = 100
+        keep_alive_timeout     = "1m30s"
+        proxy_address          = "127.0.0.1"
+        tcp_keep_alive         = "30s"
+        tls_timeout            = "10s"
+      }
+    }
+
+    # 2. Tautulli
+    ingress_rule {
+      hostname = "tautulli.toomhorvath.com"
+      service  = "http://tautulli:8181"
+      origin_request {
+        connect_timeout        = "30s"
+        keep_alive_connections = 100
+        keep_alive_timeout     = "1m30s"
+        proxy_address          = "127.0.0.1"
+        tcp_keep_alive         = "30s"
+        tls_timeout            = "10s"
+      }
+    }
+
+    # 3. qBittorrent (qb)
+    ingress_rule {
+      hostname = "qb.toomhorvath.com"
+      service  = "http://qbittorrent:8080"
+      origin_request {
+        connect_timeout        = "30s"
+        keep_alive_connections = 100
+        keep_alive_timeout     = "1m30s"
+        proxy_address          = "127.0.0.1"
+        tcp_keep_alive         = "30s"
+        tls_timeout            = "10s"
+      }
+    }
+
+    # 4. Prowlarr
+    ingress_rule {
+      hostname = "prowlarr.toomhorvath.com"
+      service  = "http://prowlarr:9696"
+      origin_request {
+        connect_timeout        = "30s"
+        keep_alive_connections = 100
+        keep_alive_timeout     = "1m30s"
+        proxy_address          = "127.0.0.1"
+        tcp_keep_alive         = "30s"
+        tls_timeout            = "10s"
+      }
+    }
+
+    # 5. Radarr
+    ingress_rule {
+      hostname = "radarr.toomhorvath.com"
+      service  = "http://radarr:7878"
+      origin_request {
+        connect_timeout        = "30s"
+        keep_alive_connections = 100
+        keep_alive_timeout     = "1m30s"
+        proxy_address          = "127.0.0.1"
+        tcp_keep_alive         = "30s"
+        tls_timeout            = "10s"
+      }
+    }
+
+    # 6. Sonarr
+    ingress_rule {
+      hostname = "sonarr.toomhorvath.com"
+      service  = "http://sonarr:8989"
+      origin_request {
+        connect_timeout        = "30s"
+        keep_alive_connections = 100
+        keep_alive_timeout     = "1m30s"
+        proxy_address          = "127.0.0.1"
+        tcp_keep_alive         = "30s"
+        tls_timeout            = "10s"
+      }
+    }
+
+    # 7. Bazarr
+    ingress_rule {
+      hostname = "bazarr.toomhorvath.com"
+      service  = "http://bazarr:6767"
+      origin_request {
+        connect_timeout        = "30s"
+        keep_alive_connections = 100
+        keep_alive_timeout     = "1m30s"
+        proxy_address          = "127.0.0.1"
+        tcp_keep_alive         = "30s"
+        tls_timeout            = "10s"
+      }
+    }
+
+    # 8. Lingarr
+    ingress_rule {
+      hostname = "lingarr.toomhorvath.com"
+      service  = "http://lingarr:9876"
+      origin_request {
+        connect_timeout        = "30s"
+        keep_alive_connections = 100
+        keep_alive_timeout     = "1m30s"
+        proxy_address          = "127.0.0.1"
+        tcp_keep_alive         = "30s"
+        tls_timeout            = "10s"
+      }
+    }
+
+    # 9. Grafana
+    ingress_rule {
+      hostname = "grafana.toomhorvath.com"
+      service  = "http://grafana:3000"
+      origin_request {
+        connect_timeout        = "30s"
+        keep_alive_connections = 100
+        keep_alive_timeout     = "1m30s"
+        proxy_address          = "127.0.0.1"
+        tcp_keep_alive         = "30s"
+        tls_timeout            = "10s"
+      }
+    }
+
+    # 10. Plex
+    ingress_rule {
+      hostname = "plex.toomhorvath.com"
+      service  = "http://plex:32400"
+      origin_request {
+        connect_timeout        = "30s"
+        keep_alive_connections = 100
+        keep_alive_timeout     = "1m30s"
+        proxy_address          = "127.0.0.1"
+        tcp_keep_alive         = "30s"
+        tls_timeout            = "10s"
+      }
+    }
+
+    # CRITICAL: Catch-All Rule
+    # This must be the last rule to handle 404s for unknown subdomains
+    ingress_rule {
+      service = "http_status:404"
+    }
+
+    warp_routing {
+      enabled = true
+    }
+  }
+}`;
 
         const serviceGrid = document.getElementById('serviceGrid');
         const filterButtons = document.querySelectorAll('[data-filter]');
@@ -948,9 +1274,10 @@
         const automationQueueTarget = document.querySelector('[data-automation-queue]');
         const heroRotate = document.querySelector('[data-rotate]');
         const timelineList = document.getElementById('timeline');
+        const terraformSnippetTarget = document.getElementById('terraformSnippet');
         const scrollButtons = document.querySelectorAll('[data-scroll-target]');
         const lastBackupValue = document.querySelector('[data-last-backup-value]');
-        const lastBackupDate = new Date(Date.now() - 1000 * 60 * 47);
+        const lastBackupDate = new Date(Date.now() - 1000 * 60 * 27);
 
         const statusLabels = {
           operational: 'Operational',
@@ -960,28 +1287,28 @@
 
         const timelineEvents = [
           {
-            time: '09:24',
-            title: 'Time Machine vault sync',
-            note: '512 GB snapshot sealed and replicated to off-site storage.',
+            time: '09:42',
+            title: 'Tunnel config applied',
+            note: '10 ingress rules plus the catch-all 404 pushed via terraform apply.',
             tone: 'success'
           },
           {
-            time: '08:51',
-            title: 'Radarr auto-upgrade',
-            note: 'v5.5 deployed with canary verification in 45 seconds.',
-            tone: 'success'
-          },
-          {
-            time: '08:15',
-            title: 'Flow orchestrated',
-            note: 'New n8n job rehydrates containers post weekly OS patches.',
+            time: '09:18',
+            title: 'Grafana behind Access',
+            note: 'grafana.toomhorvath.com locked behind Zero Trust identities.',
             tone: 'info'
           },
           {
-            time: '07:42',
-            title: 'Access tokens rotated',
-            note: 'Cloudflare zero-trust tokens refreshed ahead of schedule.',
+            time: '08:57',
+            title: 'Lingarr maintenance ring',
+            note: 'Translation service draining sessions before patch rollout.',
             tone: 'notice'
+          },
+          {
+            time: '08:30',
+            title: 'Keep-alives tuned',
+            note: 'origin_request keep-alives and TLS timeouts confirmed across services.',
+            tone: 'success'
           }
         ];
 
@@ -1007,16 +1334,16 @@
               <p>${service.description}</p>
               <dl class="service-meta">
                 <div>
-                  <dt>Latency</dt>
-                  <dd>${service.latency}</dd>
-                </div>
-                <div>
-                  <dt>Health check</dt>
-                  <dd>${service.lastCheck}</dd>
-                </div>
-                <div>
-                  <dt>Endpoint</dt>
+                  <dt>Hostname</dt>
                   <dd>${service.host}</dd>
+                </div>
+                <div>
+                  <dt>Origin target</dt>
+                  <dd>${service.target}</dd>
+                </div>
+                <div>
+                  <dt>Last check</dt>
+                  <dd>${service.lastCheck}${service.latency ? ` · ${service.latency}` : ''}</dd>
                 </div>
               </dl>
               <a class="service-link" href="${service.url}">Open ${service.short}</a>
@@ -1036,12 +1363,15 @@
         }
 
         function updateMetrics() {
+          const ingressRuleCount = services.length + catchAllRuleCount;
           totalServicesTargets.forEach((target) => {
-            target.textContent = services.length;
+            target.textContent = ingressRuleCount;
           });
 
           if (onlineServicesTarget) {
-            const online = services.filter((service) => service.status === 'operational').length;
+            const online =
+              services.filter((service) => service.status === 'operational').length +
+              catchAllRuleCount;
             onlineServicesTarget.textContent = online;
           }
         }
@@ -1124,6 +1454,10 @@
           } catch (error) {
             console.error('Failed to parse rotate words', error);
           }
+        }
+
+        if (terraformSnippetTarget) {
+          terraformSnippetTarget.textContent = terraformSnippet.trim();
         }
 
         renderServices('all');
