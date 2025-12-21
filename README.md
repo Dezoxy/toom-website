@@ -1,7 +1,7 @@
 toomhorvath-site
 =================
 
-Lightweight personal landing page for [toomhorvath.com](https://toomhorvath.com/). The site is a static HTML build with a Vite dev workflow and focuses on a polished first impression while keeping the footprint minimal.
+Lightweight personal landing page for [toomhorvath.com](https://toomhorvath.com/). The site is an Astro build that outputs static HTML while keeping the footprint minimal.
 
 Features
 --------
@@ -20,19 +20,15 @@ Local Development
    ```bash
    npm run dev
    ```
-3. Open the printed `http://localhost:5173` URL to preview changes.
-
-Static Preview
---------------
-If you prefer not to run Vite, open `index.html` directly in a browser or serve the folder via a simple HTTP server (e.g. `npx serve .`).
+3. Open the printed `http://localhost:4321` URL to preview changes.
 
 Deploying
 ---------
-The project outputs static files only (`index.html`, `404.html`). Deploy by copying these files to any static host (GitHub Pages, Vercel static export, S3, etc.). The welcome overlay and terms bubble do not require server-side support.
+The project outputs static files to `dist`. Deploy by running `npm run build` and publishing the `dist` folder (Cloudflare Pages, GitHub Pages, S3, etc.).
 
 Housekeeping
 ------------
-- Terms copy and last-updated stamp live inline in both HTML files; update both when content changes.
+- Terms copy and last-updated stamp live inline in `src/pages/index.astro` and `src/pages/404.astro`; update both when content changes.
 - The watermark removal script targets dynamically assembled selectors to avoid leaking vendor names—keep that pattern if extending.
 
 License
