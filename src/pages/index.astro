@@ -1,1610 +1,1663 @@
 ---
+const nodes = [
+  {
+    name: '01-hypervisor',
+    type: 'Host',
+    ip: '192.168.1.239',
+    vmid: 'n/a',
+    purpose: 'Proxmox VE and storage owner',
+    accents: ['VirtIO-FS', 'mergerfs', 'Host mounts'],
+    status: 'Core'
+  },
+  {
+    name: '01-edge-lxc',
+    type: 'LXC',
+    ip: '192.168.1.2',
+    vmid: '160',
+    purpose: 'Cloudflare tunnel ingress',
+    accents: ['cloudflared', 'Public edge'],
+    status: 'Ingress'
+  },
+  {
+    name: '01-reverse-proxy-lxc',
+    type: 'LXC',
+    ip: '192.168.1.4',
+    vmid: '162',
+    purpose: 'Traefik routing and TLS',
+    accents: ['Traefik', 'Wildcard certs'],
+    status: 'Router'
+  },
+  {
+    name: '01-dns-lxc',
+    type: 'LXC',
+    ip: '192.168.1.3',
+    vmid: '161',
+    purpose: 'AdGuard Home for LAN DNS',
+    accents: ['home.arpa', 'DHCP DNS'],
+    status: 'DNS'
+  },
+  {
+    name: '01-media-vm',
+    type: 'VM',
+    ip: '192.168.1.70',
+    vmid: '150',
+    purpose: 'Docker Compose media cluster',
+    accents: ['Plex', '*arr stack'],
+    status: 'Media'
+  },
+  {
+    name: '01-torrent-lxc',
+    type: 'LXC',
+    ip: '192.168.1.71',
+    vmid: '171',
+    purpose: 'qBittorrent isolated from media VM',
+    accents: ['SSD staging', 'Downloads bind mount'],
+    status: 'Transfer'
+  },
+  {
+    name: '01-n8n-lxc',
+    type: 'LXC',
+    ip: '192.168.1.72',
+    vmid: '172',
+    purpose: 'Workflow automation surface',
+    accents: ['n8n', 'Telegram-ready'],
+    status: 'Automation'
+  },
+  {
+    name: '01-observability-lxc',
+    type: 'LXC',
+    ip: '192.168.1.74',
+    vmid: '174',
+    purpose: 'Grafana, Prometheus, Loki, Tempo',
+    accents: ['OTLP', 'AdGuard exporter'],
+    status: 'Observability'
+  },
+  {
+    name: '01-codex-lxc',
+    type: 'LXC',
+    ip: '192.168.1.6',
+    vmid: '164',
+    purpose: 'SSH-only Codex utility node',
+    accents: ['CLI state', 'Utility box'],
+    status: 'Tooling'
+  },
+  {
+    name: '01-tailscale-lxc',
+    type: 'LXC',
+    ip: '192.168.1.7',
+    vmid: '165',
+    purpose: 'Subnet router for CI and secure reachability',
+    accents: ['Tailscale', 'LAN access'],
+    status: 'Network'
+  },
+  {
+    name: '01-backup-lxc',
+    type: 'LXC',
+    ip: '192.168.1.73',
+    vmid: '173',
+    purpose: 'Backup and retention lane',
+    accents: ['Snapshots', 'Recovery'],
+    status: 'Backup'
+  }
+];
+
+const routedApps = [
+  {
+    label: 'n8n',
+    host: 'n8n.toomhorvath.com',
+    target: '01-n8n-lxc:5678',
+    zone: 'Automation',
+    url: 'https://n8n.toomhorvath.com'
+  },
+  {
+    label: 'Tautulli',
+    host: 'tautulli.toomhorvath.com',
+    target: '01-media-vm:8181',
+    zone: 'Media insight',
+    url: 'https://tautulli.toomhorvath.com'
+  },
+  {
+    label: 'qBittorrent',
+    host: 'qb.toomhorvath.com',
+    target: '01-torrent-lxc:8080',
+    zone: 'Transfer',
+    url: 'https://qb.toomhorvath.com'
+  },
+  {
+    label: 'Prowlarr',
+    host: 'prowlarr.toomhorvath.com',
+    target: '01-media-vm:9696',
+    zone: 'Indexing',
+    url: 'https://prowlarr.toomhorvath.com'
+  },
+  {
+    label: 'Radarr',
+    host: 'radarr.toomhorvath.com',
+    target: '01-media-vm:7878',
+    zone: 'Movies',
+    url: 'https://radarr.toomhorvath.com'
+  },
+  {
+    label: 'Sonarr',
+    host: 'sonarr.toomhorvath.com',
+    target: '01-media-vm:8989',
+    zone: 'Series',
+    url: 'https://sonarr.toomhorvath.com'
+  },
+  {
+    label: 'Bazarr',
+    host: 'bazarr.toomhorvath.com',
+    target: '01-media-vm:6767',
+    zone: 'Subtitles',
+    url: 'https://bazarr.toomhorvath.com'
+  },
+  {
+    label: 'Lingarr',
+    host: 'lingarr.toomhorvath.com',
+    target: '01-media-vm:9876',
+    zone: 'Language',
+    url: 'https://lingarr.toomhorvath.com'
+  },
+  {
+    label: 'Seerr',
+    host: 'askme.toomhorvath.com',
+    target: '01-media-vm:5055',
+    zone: 'Requests',
+    url: 'https://askme.toomhorvath.com'
+  },
+  {
+    label: 'Grafana',
+    host: 'grafana.toomhorvath.com',
+    target: '01-observability-lxc:3000',
+    zone: 'Metrics',
+    url: 'https://grafana.toomhorvath.com'
+  },
+  {
+    label: 'Plex',
+    host: 'plex.toomhorvath.com',
+    target: '01-media-vm:32400',
+    zone: 'Streaming',
+    url: 'https://plex.toomhorvath.com'
+  },
+  {
+    label: 'AdGuard',
+    host: 'dns.toomhorvath.com',
+    target: '01-dns-lxc:3000',
+    zone: 'DNS',
+    url: 'https://dns.toomhorvath.com'
+  },
+  {
+    label: 'Proxmox',
+    host: 'proxmox.toomhorvath.com',
+    target: 'proxmox.home.arpa:8006',
+    zone: 'Infra',
+    url: 'https://proxmox.toomhorvath.com'
+  }
+];
+
+const mediaServices = [
+  {
+    name: 'Plex',
+    port: '32400',
+    focus: 'Primary streaming surface',
+    note: 'GPU path via /dev/dri and 2 GB shared memory',
+    host: 'plex.toomhorvath.com',
+    url: 'https://plex.toomhorvath.com'
+  },
+  {
+    name: 'Prowlarr',
+    port: '9696',
+    focus: 'Indexer gateway',
+    note: 'Feeds search sources into the rest of the stack',
+    host: 'prowlarr.toomhorvath.com',
+    url: 'https://prowlarr.toomhorvath.com'
+  },
+  {
+    name: 'Radarr',
+    port: '7878',
+    focus: 'Movie lifecycle',
+    note: 'Works on /srv/media with config in /srv/appdata',
+    host: 'radarr.toomhorvath.com',
+    url: 'https://radarr.toomhorvath.com'
+  },
+  {
+    name: 'Sonarr',
+    port: '8989',
+    focus: 'Series lifecycle',
+    note: 'Shares the same media root and health-check pattern',
+    host: 'sonarr.toomhorvath.com',
+    url: 'https://sonarr.toomhorvath.com'
+  },
+  {
+    name: 'Bazarr',
+    port: '6767',
+    focus: 'Subtitle automation',
+    note: 'Reads the same library mounts as Radarr and Sonarr',
+    host: 'bazarr.toomhorvath.com',
+    url: 'https://bazarr.toomhorvath.com'
+  },
+  {
+    name: 'Tautulli',
+    port: '8181',
+    focus: 'Playback analytics',
+    note: 'Observes the Plex surface for activity and trends',
+    host: 'tautulli.toomhorvath.com',
+    url: 'https://tautulli.toomhorvath.com'
+  },
+  {
+    name: 'Seerr',
+    port: '5055',
+    focus: 'Request intake',
+    note: 'Published externally as askme.toomhorvath.com',
+    host: 'askme.toomhorvath.com',
+    url: 'https://askme.toomhorvath.com'
+  },
+  {
+    name: 'Lingarr',
+    port: '9876',
+    focus: 'Language workflows',
+    note: 'Runs in the same edge network without an in-container healthcheck',
+    host: 'lingarr.toomhorvath.com',
+    url: 'https://lingarr.toomhorvath.com'
+  }
+];
+
+const storageZones = [
+  {
+    title: 'Host-owned media pool',
+    path: '/srv/media',
+    detail: 'Backed by d8, d16 and d24 under mergerfs on the Proxmox host.',
+    consumers: '01-media-vm, 01-torrent-lxc'
+  },
+  {
+    title: 'Appdata backbone',
+    path: '/srv/appdata',
+    detail: 'Single source for configs, mounted into media, Codex, n8n and observability.',
+    consumers: '01-media-vm, 01-codex-lxc, 01-n8n-lxc, 01-observability-lxc'
+  },
+  {
+    title: 'Torrent staging SSD',
+    path: '/srv/staging-ssd/torrent-staging',
+    detail: 'Incomplete payloads stay on fast local SSD until the move into downloads.',
+    consumers: '01-torrent-lxc only'
+  }
+];
+
+const signalPath = [
+  'Internet / trusted clients',
+  '01-edge-lxc running cloudflared',
+  '01-reverse-proxy-lxc running Traefik',
+  'Routed services on VMs and LXCs'
+];
+
+const summary = {
+  nodeCount: nodes.length,
+  routeCount: routedApps.length,
+  mediaCount: mediaServices.length
+};
 ---
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Toomhorvath Mission Control</title>
+    <title>toomhorvath // Homelab Control Panel</title>
+    <meta
+      name="description"
+      content="Control-panel homepage concept for toomhorvath's homelab stack, built from the live homelab repo layout."
+    />
+    <meta name="theme-color" content="#f7f3eb" data-theme-color-meta />
+    <script is:inline>
+      (() => {
+        const storageKey = 'th-theme-mode';
+        const legacyKey = 'th-theme';
+        const themeColors = {
+          light: '#f7f3eb',
+          dark: '#050a13'
+        };
+        const getUrlTheme = () => {
+          const theme = new URLSearchParams(window.location.search).get('theme');
+          return theme === 'dark' || theme === 'light' ? theme : null;
+        };
+        const captureLabel = new URLSearchParams(window.location.search).get('captureLabel');
+        const getStoredMode = () => {
+          const storedMode = window.localStorage.getItem(storageKey);
+          if (storedMode === 'system' || storedMode === 'light' || storedMode === 'dark') {
+            return storedMode;
+          }
+
+          const legacyMode = window.localStorage.getItem(legacyKey);
+          return legacyMode === 'dark' || legacyMode === 'light' ? legacyMode : 'system';
+        };
+        const getSystemTheme = () =>
+          window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+
+        try {
+          const mode = getStoredMode();
+          const forcedTheme = getUrlTheme();
+          const theme = forcedTheme || (mode === 'system' ? getSystemTheme() : mode);
+          const themeColorMeta = document.querySelector('meta[data-theme-color-meta]');
+          if (captureLabel) {
+            document.title = captureLabel;
+          }
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.dataset.themeMode = forcedTheme || mode;
+          if (themeColorMeta instanceof HTMLMetaElement) {
+            themeColorMeta.setAttribute('content', themeColors[theme]);
+          }
+        } catch {
+          document.documentElement.dataset.theme = 'light';
+          document.documentElement.dataset.themeMode = 'system';
+        }
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Sora:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script src="https://mcp.figma.com/mcp/html-to-design/capture.js" async></script>
     <style is:global>
       :root {
+        color-scheme: light;
+        --paper: #f5f1e8;
+        --paper-deep: #ede5d4;
+        --ink: #13223a;
+        --ink-soft: rgba(19, 34, 58, 0.72);
+        --line: rgba(19, 34, 58, 0.12);
+        --line-strong: rgba(19, 34, 58, 0.24);
+        --panel: rgba(255, 255, 255, 0.74);
+        --panel-solid: rgba(255, 255, 255, 0.92);
+        --surface: rgba(255, 255, 255, 0.76);
+        --surface-muted: rgba(255, 255, 255, 0.72);
+        --surface-strong: rgba(255, 255, 255, 0.8);
+        --surface-border: rgba(255, 255, 255, 0.8);
+        --glass-border: rgba(255, 255, 255, 0.7);
+        --body-gradient:
+          radial-gradient(circle at 8% 10%, rgba(26, 111, 159, 0.14), transparent 32%),
+          radial-gradient(circle at 88% 14%, rgba(199, 91, 18, 0.14), transparent 36%),
+          radial-gradient(circle at 80% 86%, rgba(42, 139, 119, 0.12), transparent 28%),
+          linear-gradient(180deg, #f7f3eb 0%, #efe6d7 38%, #f6f0e4 100%);
+        --body-orb-hot: rgba(232, 122, 37, 0.22);
+        --body-orb-cool: rgba(26, 111, 159, 0.18);
+        --grid-line: rgba(19, 34, 58, 0.04);
+        --hero-accent: rgba(232, 122, 37, 0.22);
+        --eyebrow-surface: rgba(19, 34, 58, 0.06);
+        --eyebrow-border: rgba(19, 34, 58, 0.08);
+        --hero-note-surface:
+          linear-gradient(120deg, rgba(232, 122, 37, 0.1), rgba(26, 111, 159, 0.08)),
+          rgba(255, 255, 255, 0.76);
+        --hero-note-border: rgba(199, 91, 18, 0.16);
+        --brand-surface: linear-gradient(140deg, #18365c, #1a6f9f 70%, #2a8b77 100%);
+        --brand-text: #f7f3eb;
+        --button-secondary: rgba(255, 255, 255, 0.72);
+        --focus-ring: rgba(26, 111, 159, 0.6);
+        --card-hover-border: rgba(26, 111, 159, 0.24);
+        --card-hover-shadow: 0 20px 30px -28px rgba(20, 30, 48, 0.28);
+        --glow: rgba(232, 122, 37, 0.18);
+        --copper: #c75b12;
+        --copper-strong: #9c3f04;
+        --blue: #1a6f9f;
+        --mint: #2a8b77;
+        --slate: #5b6b83;
+        --shadow-lg: 0 36px 80px -44px rgba(20, 30, 48, 0.32);
+        --shadow-md: 0 20px 40px -28px rgba(20, 30, 48, 0.22);
+        --radius-xl: 32px;
+        --radius-lg: 24px;
+        --radius-md: 18px;
+        --radius-sm: 14px;
+      }
+
+      :root[data-theme='dark'] {
         color-scheme: dark;
-        --bg: #070a0f;
-        --bg-deep: #04070b;
-        --surface: rgba(15, 23, 42, 0.72);
-        --surface-strong: rgba(9, 14, 24, 0.92);
-        --surface-muted: rgba(15, 23, 42, 0.52);
-        --border: rgba(148, 163, 184, 0.18);
-        --border-strong: rgba(148, 163, 184, 0.32);
-        --text-primary: #f8fafc;
-        --text-secondary: rgba(226, 232, 240, 0.7);
-        --accent: #ff8a5c;
-        --accent-strong: #ff6a3d;
-        --accent-cool: #2cb8ff;
-        --accent-cool-soft: rgba(44, 184, 255, 0.18);
-        --danger: #fb923c;
-        --warning: #fbbf24;
-        --success: #34d399;
-        --shadow-xl: 0 40px 80px -50px rgba(2, 6, 23, 0.85);
-        --shadow-md: 0 22px 48px -34px rgba(2, 6, 23, 0.7);
-        --shadow-sm: 0 12px 24px -18px rgba(2, 6, 23, 0.6);
-        --radius-xl: 28px;
-        --radius-lg: 22px;
-        --radius-md: 16px;
-        --radius-sm: 12px;
+        --paper: #08101d;
+        --paper-deep: #0d1729;
+        --ink: #edf4ff;
+        --ink-soft: rgba(237, 244, 255, 0.72);
+        --line: rgba(166, 191, 220, 0.16);
+        --line-strong: rgba(166, 191, 220, 0.28);
+        --panel: rgba(11, 19, 33, 0.82);
+        --panel-solid: rgba(8, 14, 24, 0.94);
+        --surface: rgba(13, 24, 41, 0.8);
+        --surface-muted: rgba(13, 24, 41, 0.74);
+        --surface-strong: rgba(10, 18, 30, 0.88);
+        --surface-border: rgba(166, 191, 220, 0.14);
+        --glass-border: rgba(166, 191, 220, 0.14);
+        --body-gradient:
+          radial-gradient(circle at 10% 14%, rgba(44, 184, 255, 0.14), transparent 34%),
+          radial-gradient(circle at 82% 10%, rgba(255, 140, 76, 0.12), transparent 36%),
+          radial-gradient(circle at 76% 82%, rgba(42, 139, 119, 0.12), transparent 32%),
+          linear-gradient(180deg, #050a13 0%, #08101d 40%, #0b1422 100%);
+        --body-orb-hot: rgba(199, 91, 18, 0.18);
+        --body-orb-cool: rgba(26, 111, 159, 0.14);
+        --grid-line: rgba(166, 191, 220, 0.06);
+        --hero-accent: rgba(44, 184, 255, 0.12);
+        --eyebrow-surface: rgba(166, 191, 220, 0.08);
+        --eyebrow-border: rgba(166, 191, 220, 0.12);
+        --hero-note-surface:
+          linear-gradient(120deg, rgba(255, 140, 76, 0.08), rgba(44, 184, 255, 0.08)),
+          rgba(13, 24, 41, 0.74);
+        --hero-note-border: rgba(255, 140, 76, 0.16);
+        --brand-surface: linear-gradient(140deg, #17365f, #1d7cae 68%, #2f9d87 100%);
+        --brand-text: #f3f8ff;
+        --button-secondary: rgba(13, 24, 41, 0.74);
+        --focus-ring: rgba(44, 184, 255, 0.62);
+        --card-hover-border: rgba(44, 184, 255, 0.26);
+        --card-hover-shadow: 0 24px 34px -28px rgba(1, 5, 12, 0.72);
+        --glow: rgba(44, 184, 255, 0.12);
+        --copper: #ff9e67;
+        --copper-strong: #ffd0b1;
+        --blue: #59c6ff;
+        --mint: #4fd2ba;
+        --slate: #9db0c7;
+        --shadow-lg: 0 36px 80px -44px rgba(1, 6, 14, 0.7);
+        --shadow-md: 0 20px 40px -28px rgba(1, 6, 14, 0.55);
       }
 
       * {
         box-sizing: border-box;
       }
 
+      html,
       body {
         margin: 0;
-        min-height: 100vh;
-        font-family: 'IBM Plex Sans', 'Space Grotesk', system-ui, -apple-system, sans-serif;
-        background: var(--bg);
-        color: var(--text-primary);
-        display: flex;
-        flex-direction: column;
-        align-items: center;
+        min-height: 100%;
+      }
+
+      body {
+        font-family: 'IBM Plex Sans', system-ui, sans-serif;
+        color: var(--ink);
+        background: var(--body-gradient);
         position: relative;
-        line-height: 1.6;
-        -webkit-font-smoothing: antialiased;
+        overflow-x: hidden;
+        transition: background 0.25s ease, color 0.25s ease;
       }
 
-      img {
-        max-width: 100%;
+      body::before,
+      body::after {
+        content: '';
+        position: fixed;
+        inset: auto;
+        pointer-events: none;
+        z-index: -2;
+        border-radius: 999px;
+        filter: blur(24px);
       }
 
-      .background {
+      body::before {
+        width: 18rem;
+        height: 18rem;
+        top: -4rem;
+        right: -4rem;
+        background: var(--body-orb-hot);
+      }
+
+      body::after {
+        width: 16rem;
+        height: 16rem;
+        left: -5rem;
+        bottom: 18%;
+        background: var(--body-orb-cool);
+      }
+
+      a {
+        color: inherit;
+      }
+
+      .gridwash {
         position: fixed;
         inset: 0;
-        z-index: -2;
-        overflow: hidden;
+        z-index: -1;
         background:
-          radial-gradient(circle at 12% 12%, rgba(255, 138, 92, 0.2), transparent 55%),
-          radial-gradient(circle at 86% 6%, rgba(44, 184, 255, 0.2), transparent 55%),
-          radial-gradient(circle at 78% 88%, rgba(125, 234, 195, 0.15), transparent 60%),
-          linear-gradient(180deg, #0b0f14, #070a0f 45%, #04070b 100%);
-      }
-
-      .background::before {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background:
-          repeating-linear-gradient(
-            0deg,
-            rgba(148, 163, 184, 0.08) 0 1px,
-            transparent 1px 48px
-          ),
-          repeating-linear-gradient(
-            90deg,
-            rgba(148, 163, 184, 0.08) 0 1px,
-            transparent 1px 48px
-          );
-        opacity: 0.5;
-        pointer-events: none;
-      }
-
-      .orb {
-        position: absolute;
-        border-radius: 42% 58% 63% 37% / 45% 55% 45% 55%;
-        filter: blur(90px);
-        opacity: 0.55;
-        animation: float 20s ease-in-out infinite;
-        mix-blend-mode: multiply;
-      }
-
-      .orb:nth-child(1) {
-        width: 520px;
-        height: 520px;
-        background: rgba(255, 122, 74, 0.35);
-        top: -140px;
-        left: -180px;
-      }
-
-      .orb:nth-child(2) {
-        width: 460px;
-        height: 460px;
-        background: rgba(44, 184, 255, 0.35);
-        bottom: -160px;
-        right: -140px;
-        animation-delay: 4s;
-      }
-
-      .orb:nth-child(3) {
-        width: 360px;
-        height: 360px;
-        background: rgba(52, 211, 153, 0.28);
-        top: 45%;
-        left: 56%;
-        animation-delay: 9s;
-      }
-
-      @keyframes float {
-        0%,
-        100% {
-          transform: translate3d(0, 0, 0) scale(1);
-        }
-        50% {
-          transform: translate3d(0, -36px, 0) scale(1.03);
-        }
+          linear-gradient(var(--grid-line) 1px, transparent 1px),
+          linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+        background-size: 36px 36px;
+        mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.5), transparent 90%);
       }
 
       .shell {
-        width: min(1200px, 100%);
-        padding: 0 clamp(1.5rem, 4vw, 3rem);
+        width: min(1360px, calc(100% - 2rem));
         margin: 0 auto;
+        padding: 1.3rem 0 4rem;
       }
 
-      header.site-header {
-        width: max-content;
-        max-width: 100%;
-        align-self: flex-start;
-        margin-top: clamp(1.5rem, 4vw, 3rem);
+      .masthead {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 1rem;
-        padding: 0.85rem 1.25rem;
-        background: var(--surface);
-        border: 1px solid var(--border);
+        padding: 0.9rem 1rem;
+        margin-bottom: 1rem;
+        background: var(--panel);
+        border: 1px solid var(--glass-border);
         border-radius: 999px;
-        backdrop-filter: blur(18px);
+        backdrop-filter: blur(16px);
         box-shadow: var(--shadow-md);
       }
 
       .brand {
         display: flex;
         align-items: center;
-        gap: 0.75rem;
-        font-weight: 600;
-        letter-spacing: -0.01em;
+        gap: 0.85rem;
+        min-width: 0;
       }
 
-      .brand .mark {
+      .brand-mark {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 2.3rem;
-        height: 2.3rem;
-        border-radius: 14px;
-        background: linear-gradient(135deg, rgba(255, 106, 61, 0.25), rgba(44, 184, 255, 0.25));
-        border: 1px solid var(--border-strong);
-        font-weight: 700;
+        width: 2.7rem;
+        height: 2.7rem;
+        border-radius: 1rem;
+        background: var(--brand-surface);
+        color: var(--brand-text);
+        font-family: 'Sora', sans-serif;
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      }
+
+      .brand-copy {
+        min-width: 0;
+      }
+
+      .brand-copy strong,
+      .brand-copy span {
+        display: block;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .brand-copy strong {
+        font-family: 'Sora', sans-serif;
         font-size: 0.95rem;
-        color: var(--accent-strong);
-        font-family: 'Space Grotesk', 'IBM Plex Sans', sans-serif;
+        letter-spacing: -0.02em;
       }
 
-      .brand span:last-child {
-        color: var(--text-secondary);
-        font-weight: 500;
-        font-size: 0.9rem;
+      .brand-copy span {
+        font-size: 0.78rem;
+        color: var(--ink-soft);
       }
 
-      .header-actions {
+      .utility {
         display: flex;
-        gap: 0.65rem;
-        align-items: center;
+        gap: 0.6rem;
+        flex-wrap: wrap;
+        justify-content: flex-end;
       }
 
-      .button,
-      .header-actions a {
+      .pill {
         display: inline-flex;
         align-items: center;
-        justify-content: center;
-        gap: 0.35rem;
-        font-family: 'Space Grotesk', 'IBM Plex Sans', sans-serif;
-        font-size: 0.92rem;
-        font-weight: 600;
+        gap: 0.4rem;
+        padding: 0.55rem 0.8rem;
         border-radius: 999px;
-        border: 1px solid transparent;
-        padding: 0.6rem 1.15rem;
+        border: 1px solid var(--line);
         background: var(--surface-muted);
-        color: var(--text-primary);
+        font-size: 0.76rem;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+      }
+
+      .theme-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
+        min-height: 2.65rem;
+        padding: 0.35rem 0.4rem 0.35rem 0.8rem;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: var(--surface-muted);
+        color: var(--ink);
+        font: inherit;
+        font-size: 0.76rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
         cursor: pointer;
-        transition: opacity 0.2s ease, transform 0.2s ease, border-color 0.2s ease,
-          background 0.2s ease, box-shadow 0.2s ease;
-        text-decoration: none;
+        transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
       }
 
-      .button.primary {
-        background: linear-gradient(120deg, #ff7a4a 0%, #ffb15f 55%, #2cb8ff 120%);
-        border-color: rgba(255, 122, 74, 0.45);
-        color: #1b1b1b;
-        box-shadow: 0 16px 30px -18px rgba(255, 122, 74, 0.6);
+      .theme-toggle:hover {
+        transform: translateY(-1px);
+        border-color: var(--line-strong);
       }
 
-      .button.ghost {
-        border-color: var(--border);
-        background: rgba(15, 23, 42, 0.6);
-        color: var(--text-secondary);
+      .theme-toggle:focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 3px;
       }
 
-      .button:hover,
-      .header-actions a:hover {
-        transform: translateY(-2px);
-        box-shadow: var(--shadow-sm);
+      .theme-toggle-track {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        width: 3.65rem;
+        height: 1.6rem;
+        padding: 0.14rem;
+        border-radius: 999px;
+        background:
+          linear-gradient(120deg, rgba(199, 91, 18, 0.22), rgba(26, 111, 159, 0.24)),
+          rgba(19, 34, 58, 0.08);
       }
 
-      main {
-        width: 100%;
-        margin: clamp(2rem, 5vw, 3rem) 0 clamp(3rem, 6vw, 4.5rem);
-        display: grid;
-        gap: clamp(4rem, 6vw, 6rem);
+      .theme-toggle-thumb {
+        display: inline-flex;
+        width: 1.18rem;
+        height: 1.18rem;
+        border-radius: 999px;
+        background: var(--panel-solid);
+        box-shadow: 0 8px 16px -12px rgba(19, 34, 58, 0.65);
+        transform: translateX(0);
+        transition: transform 0.2s ease, background 0.2s ease;
+      }
+
+      :root[data-theme-mode='light'] .theme-toggle-thumb {
+        transform: translateX(0);
+      }
+
+      :root[data-theme-mode='system'] .theme-toggle-thumb {
+        transform: translateX(1rem);
+      }
+
+      :root[data-theme-mode='dark'] .theme-toggle-thumb {
+        transform: translateX(2rem);
+      }
+
+      .theme-toggle-text {
+        white-space: nowrap;
+      }
+
+      .pill::before {
+        content: '';
+        width: 0.45rem;
+        height: 0.45rem;
+        border-radius: 999px;
+        background: linear-gradient(180deg, var(--copper), var(--blue));
       }
 
       .hero {
         display: grid;
-        gap: clamp(2.5rem, 4vw, 3.5rem);
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        align-items: center;
-        border: 1px solid transparent;
-        border-radius: var(--radius-xl);
-        padding: clamp(1.75rem, 4vw, 3rem);
-        backdrop-filter: blur(18px);
-        box-shadow: var(--shadow-xl);
-        position: relative;
-        overflow: hidden;
-        background-color: var(--surface-strong);
-        background-image:
-          linear-gradient(var(--surface-strong), var(--surface-strong)),
-          linear-gradient(135deg, rgba(255, 122, 74, 0.25), rgba(44, 184, 255, 0.2));
-        background-origin: border-box;
-        background-clip: padding-box, border-box;
+        grid-template-columns: minmax(0, 1.35fr) minmax(18rem, 0.95fr);
+        gap: 1rem;
+        margin-bottom: 1rem;
       }
 
-      .hero::before {
-        content: '';
-        position: absolute;
-        inset: -40% 0 auto 0;
-        height: 120%;
-        background:
-          radial-gradient(circle at 0% 0%, rgba(255, 166, 120, 0.25), transparent 60%),
-          radial-gradient(circle at 90% 20%, rgba(96, 190, 255, 0.2), transparent 55%);
-        opacity: 0.9;
-        pointer-events: none;
+      .panel {
+        border-radius: var(--radius-xl);
+        border: 1px solid var(--surface-border);
+        background: linear-gradient(180deg, var(--surface-strong), var(--panel));
+        box-shadow: var(--shadow-lg);
+        backdrop-filter: blur(18px);
       }
 
       .hero-copy {
-        display: grid;
-        gap: 1.25rem;
+        padding: clamp(1.4rem, 3vw, 2.6rem);
         position: relative;
-        z-index: 1;
+        overflow: hidden;
+        isolation: isolate;
+      }
+
+      .hero-copy::before {
+        content: '';
+        position: absolute;
+        inset: auto auto -4rem -4rem;
+        width: 18rem;
+        height: 18rem;
+        border-radius: 50%;
+        background: radial-gradient(circle, var(--hero-accent), transparent 70%);
+        z-index: -1;
       }
 
       .eyebrow {
         display: inline-flex;
-        align-self: start;
-        padding: 0.4rem 1rem;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.45rem 0.7rem;
         border-radius: 999px;
-        border: 1px solid var(--border);
-        background: rgba(15, 23, 42, 0.7);
-        font-size: 0.75rem;
-        letter-spacing: 0.2em;
-        text-transform: uppercase;
-        font-weight: 600;
-        color: var(--text-secondary);
-      }
-
-      .hero-copy h1 {
-        margin: 0;
-        font-size: clamp(2.8rem, 5vw, 4.1rem);
-        letter-spacing: -0.035em;
+        background: var(--eyebrow-surface);
+        border: 1px solid var(--eyebrow-border);
+        font-size: 0.74rem;
         font-weight: 700;
-        line-height: 1.05;
-        font-family: 'Space Grotesk', 'IBM Plex Sans', sans-serif;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
       }
 
-      .hero-rotate {
-        color: var(--accent-strong);
-        position: relative;
-        display: inline-flex;
-        padding: 0 0.35rem;
+      .eyebrow::before {
+        content: '';
+        width: 0.5rem;
+        height: 0.5rem;
         border-radius: 999px;
-        background: rgba(255, 106, 61, 0.18);
-        transition: opacity 0.3s ease;
-        opacity: 0;
+        background: var(--mint);
+        box-shadow: 0 0 0 0.35rem rgba(42, 139, 119, 0.14);
+        animation: pulse 2.2s ease-in-out infinite;
       }
 
-      .hero-rotate.is-visible {
-        opacity: 1;
+      h1 {
+        margin: 1rem 0 0.8rem;
+        max-width: 10ch;
+        font-family: 'Sora', sans-serif;
+        font-size: clamp(3rem, 8vw, 6.3rem);
+        line-height: 0.92;
+        letter-spacing: -0.05em;
       }
 
       .hero-copy p {
         margin: 0;
-        font-size: 1.05rem;
-        line-height: 1.75;
-        color: var(--text-secondary);
+        max-width: 56ch;
+        color: var(--ink-soft);
+        font-size: clamp(1rem, 1.65vw, 1.2rem);
+        line-height: 1.65;
       }
 
       .hero-actions {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.75rem;
-        margin-top: 0.5rem;
+        gap: 0.8rem;
+        margin-top: 1.3rem;
       }
 
-      .hero-dashboard {
-        display: grid;
-        gap: 0.9rem;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: var(--radius-lg);
-        padding: clamp(1.4rem, 3vw, 2rem);
-        box-shadow: var(--shadow-md);
-        position: relative;
-        z-index: 1;
-        overflow: hidden;
-      }
-
-      .hero-dashboard::before {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(135deg, rgba(255, 106, 61, 0.12), rgba(44, 184, 255, 0.12));
-        opacity: 0.55;
-        pointer-events: none;
-      }
-
-      .metric {
-        display: grid;
-        gap: 0.35rem;
-        padding: 1rem;
-        border-radius: var(--radius-md);
-        background: rgba(15, 23, 42, 0.75);
-        border: 1px solid rgba(148, 163, 184, 0.18);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-        position: relative;
-        z-index: 1;
-      }
-
-      .metric-label {
-        font-size: 0.75rem;
-        text-transform: uppercase;
-        letter-spacing: 0.18em;
-        color: rgba(226, 232, 240, 0.6);
-      }
-
-      .metric-value {
-        font-size: 1.75rem;
-        font-weight: 600;
-        letter-spacing: -0.02em;
-        font-family: 'Space Grotesk', 'IBM Plex Sans', sans-serif;
-      }
-
-      .metric-desc {
-        font-size: 0.9rem;
-        color: rgba(226, 232, 240, 0.65);
-      }
-
-      .section-head {
-        display: grid;
-        gap: 0.6rem;
-        max-width: 640px;
-      }
-
-      .section-head h2 {
-        margin: 0;
-        font-size: clamp(2rem, 3.2vw, 2.6rem);
-        letter-spacing: -0.02em;
-        font-family: 'Space Grotesk', 'IBM Plex Sans', sans-serif;
-      }
-
-      .section-head p {
-        margin: 0;
-        font-size: 1.02rem;
-        line-height: 1.7;
-        color: var(--text-secondary);
-      }
-
-      .filter-bar {
-        margin-top: 2rem;
-        display: flex;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 0.75rem;
-        padding: 0.85rem 1rem;
-        border-radius: var(--radius-lg);
-        border: 1px solid var(--border);
-        background: var(--surface);
-        box-shadow: var(--shadow-sm);
-      }
-
-      .filter-label {
+      .button {
         display: inline-flex;
         align-items: center;
-        gap: 0.4rem;
-        color: rgba(226, 232, 240, 0.7);
-        font-size: 0.8rem;
-        font-weight: 600;
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
-      }
-
-      .filter-controls {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-      }
-
-      .filter-button {
-        padding: 0.5rem 1rem;
+        justify-content: center;
+        min-height: 3rem;
+        padding: 0.8rem 1.2rem;
         border-radius: 999px;
-        border: 1px solid rgba(148, 163, 184, 0.2);
-        background: transparent;
-        color: rgba(226, 232, 240, 0.7);
-        font-weight: 500;
-        font-size: 0.9rem;
+        border: 1px solid var(--line-strong);
+        text-decoration: none;
+        font-weight: 700;
         letter-spacing: -0.01em;
-        cursor: pointer;
-        transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease,
-          transform 0.2s ease, box-shadow 0.2s ease;
-      }
-
-      .filter-button.is-active {
-        border-color: rgba(255, 106, 61, 0.45);
-        background: rgba(255, 106, 61, 0.12);
-        color: var(--accent-strong);
-        box-shadow: inset 0 0 0 1px rgba(255, 106, 61, 0.15);
-      }
-
-      .filter-button:hover {
-        transform: translateY(-1px);
-        border-color: rgba(44, 184, 255, 0.5);
-      }
-
-      .service-grid {
-        margin-top: 2rem;
-        display: grid;
-        gap: clamp(1.5rem, 3vw, 2rem);
-        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      }
-
-      .service-card {
-        display: grid;
-        gap: 1.25rem;
-        padding: clamp(1.4rem, 3vw, 1.9rem);
-        border-radius: var(--radius-lg);
-        border: 1px solid transparent;
-        background:
-          linear-gradient(var(--surface-strong), var(--surface-strong)) padding-box,
-          linear-gradient(135deg, rgba(255, 122, 74, 0.25), rgba(44, 184, 255, 0.2)) border-box;
-        box-shadow: var(--shadow-md);
         transition: transform 0.2s ease, box-shadow 0.2s ease;
       }
 
-      .service-card:hover {
-        transform: translateY(-8px);
-        box-shadow: 0 30px 60px -38px rgba(255, 122, 74, 0.45);
+      .button:hover {
+        transform: translateY(-1px);
       }
 
-      .service-card__top {
+      .button.primary {
+        background: linear-gradient(130deg, #18365c, #1a6f9f 65%, #2a8b77 100%);
+        color: #f7f3eb;
+        border-color: transparent;
+        box-shadow: 0 16px 30px -22px rgba(26, 111, 159, 0.55);
+      }
+
+      .button.secondary {
+        background: var(--button-secondary);
+        color: var(--ink);
+      }
+
+      .hero-side {
+        padding: clamp(1.2rem, 2vw, 1.6rem);
         display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 0.75rem;
+        flex-direction: column;
+        gap: 1rem;
       }
 
-      .status-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.4rem;
-        border-radius: 999px;
-        padding: 0.4rem 0.8rem;
-        font-size: 0.72rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.12em;
-        border: 1px solid transparent;
-      }
-
-      .status-operational {
-        background: rgba(22, 163, 74, 0.12);
-        border-color: rgba(22, 163, 74, 0.35);
-        color: var(--success);
-      }
-
-      .status-degraded {
-        background: rgba(245, 158, 11, 0.18);
-        border-color: rgba(245, 158, 11, 0.4);
-        color: var(--warning);
-      }
-
-      .status-maintenance {
-        background: rgba(249, 115, 22, 0.16);
-        border-color: rgba(249, 115, 22, 0.45);
-        color: var(--danger);
-      }
-
-      .service-category {
-        font-size: 0.88rem;
-        color: rgba(226, 232, 240, 0.68);
-        font-weight: 600;
-      }
-
-      .service-card h3 {
-        margin: 0;
-        font-size: 1.4rem;
-        letter-spacing: -0.01em;
-        font-family: 'Space Grotesk', 'IBM Plex Sans', sans-serif;
-      }
-
-      .service-card p {
-        margin: 0;
-        font-size: 0.98rem;
-        line-height: 1.7;
-        color: var(--text-secondary);
-      }
-
-      .service-meta {
-        display: grid;
-        gap: 0.75rem;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        margin: 0;
-      }
-
-      .service-meta div {
-        display: grid;
-        gap: 0.35rem;
-      }
-
-      .service-meta dt {
-        font-size: 0.72rem;
-        text-transform: uppercase;
-        letter-spacing: 0.14em;
-        color: rgba(226, 232, 240, 0.55);
-      }
-
-      .service-meta dd {
-        margin: 0;
-        font-size: 0.95rem;
-        color: rgba(248, 250, 252, 0.82);
-        font-weight: 500;
-        overflow-wrap: anywhere;
-      }
-
-      .service-link {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.45rem;
-        margin-top: auto;
-        padding-top: 0.45rem;
-        font-weight: 600;
-        color: var(--accent-strong);
-        text-decoration: none;
-        font-size: 0.98rem;
-      }
-
-      .service-link::after {
-        content: ' ->';
-        transition: transform 0.2s ease, opacity 0.2s ease;
-      }
-
-      .service-link:hover::after {
-        transform: translateX(4px);
-        opacity: 0.85;
-      }
-
-      .empty-state {
-        margin: 0;
-        padding: 1.75rem;
-        border: 1px dashed rgba(148, 163, 184, 0.25);
-        border-radius: var(--radius-md);
-        background: rgba(15, 23, 42, 0.6);
-        color: rgba(226, 232, 240, 0.7);
-        font-size: 0.95rem;
-      }
-
-      .terraform-section {
-        display: grid;
-        gap: 1.25rem;
-      }
-
-      .terraform-grid {
-        display: grid;
-        gap: 1.25rem;
-        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-        align-items: start;
-      }
-
-      .terraform-card {
-        background-color: var(--surface-strong);
-        border: 1px solid transparent;
-        border-radius: var(--radius-lg);
-        padding: clamp(1.2rem, 3vw, 1.6rem);
-        box-shadow: var(--shadow-md);
-        background-image:
-          linear-gradient(var(--surface-strong), var(--surface-strong)),
-          linear-gradient(135deg, rgba(255, 122, 74, 0.25), rgba(44, 184, 255, 0.2));
-        background-origin: border-box;
-        background-clip: padding-box, border-box;
-      }
-
-      .terraform-card__header {
+      .section-tag {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 1rem;
+        font-size: 0.82rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        font-weight: 700;
+      }
+
+      .section-tag span:last-child {
+        color: var(--ink-soft);
+      }
+
+      .path-list {
+        display: grid;
+        gap: 0.7rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .path-list li {
+        display: grid;
+        grid-template-columns: 2.1rem 1fr;
+        gap: 0.8rem;
+        align-items: center;
+        padding: 0.8rem;
+        border-radius: var(--radius-md);
+        background: var(--surface);
+        border: 1px solid var(--line);
+      }
+
+      .path-step {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.1rem;
+        height: 2.1rem;
+        border-radius: 0.9rem;
+        background: rgba(19, 34, 58, 0.08);
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 0.84rem;
+        font-weight: 600;
+      }
+
+      .hero-note {
+        padding: 0.95rem 1rem;
+        border-radius: var(--radius-md);
+        background: var(--hero-note-surface);
+        border: 1px solid var(--hero-note-border);
+      }
+
+      .hero-note strong {
+        display: block;
+        margin-bottom: 0.35rem;
+        font-size: 0.88rem;
+      }
+
+      .hero-note p {
+        margin: 0;
+        font-size: 0.92rem;
+        color: var(--ink-soft);
+        line-height: 1.55;
+      }
+
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1rem;
+        margin-bottom: 1rem;
+      }
+
+      .metric-card {
+        padding: 1rem 1.05rem;
+        border-radius: var(--radius-lg);
+        background: var(--surface-muted);
+        border: 1px solid var(--surface-border);
+        box-shadow: var(--shadow-md);
+      }
+
+      .metric-card span,
+      .metric-card strong {
+        display: block;
+      }
+
+      .metric-card span {
+        font-size: 0.76rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--ink-soft);
+      }
+
+      .metric-card strong {
+        margin-top: 0.5rem;
+        font-family: 'Sora', sans-serif;
+        font-size: clamp(1.8rem, 4vw, 3rem);
+        letter-spacing: -0.05em;
+      }
+
+      .metric-card small {
+        display: block;
+        margin-top: 0.35rem;
+        color: var(--ink-soft);
+        line-height: 1.4;
+      }
+
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+        gap: 1rem;
+        margin-bottom: 1rem;
+      }
+
+      .section {
+        padding: clamp(1.1rem, 2vw, 1.5rem);
+      }
+
+      .section h2 {
+        margin: 0;
+        font-family: 'Sora', sans-serif;
+        font-size: clamp(1.4rem, 2vw, 1.9rem);
+        letter-spacing: -0.03em;
+      }
+
+      .section p.section-copy {
+        margin: 0.45rem 0 0;
+        color: var(--ink-soft);
+        line-height: 1.6;
+      }
+
+      .topology-grid {
+        display: grid;
+        gap: 0.9rem;
+        margin-top: 1.1rem;
+      }
+
+      .route-line {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        gap: 0.75rem;
+        align-items: center;
+        padding: 0.95rem 1rem;
+        border-radius: var(--radius-md);
+        background: var(--surface);
+        border: 1px solid var(--line);
+      }
+
+      .route-index {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2rem;
+        height: 2rem;
+        border-radius: 0.8rem;
+        background: rgba(26, 111, 159, 0.1);
+        color: var(--blue);
+        font-family: 'IBM Plex Mono', monospace;
+        font-weight: 600;
+      }
+
+      .route-arrow {
+        color: var(--copper);
+        font-weight: 700;
+      }
+
+      .nodes-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.9rem;
+        margin-top: 1.1rem;
+      }
+
+      .node-card {
+        padding: 1rem;
+        border-radius: var(--radius-md);
+        background: var(--surface);
+        border: 1px solid var(--line);
+        min-width: 0;
+      }
+
+      .node-top,
+      .node-meta,
+      .node-tags {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
         flex-wrap: wrap;
       }
 
-      .micro-label {
+      .node-top {
+        justify-content: space-between;
+      }
+
+      .node-top strong {
+        display: block;
+        font-size: 1rem;
+        line-height: 1.2;
+      }
+
+      .node-type {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 3.2rem;
+        padding: 0.25rem 0.55rem;
+        border-radius: 999px;
+        background: rgba(19, 34, 58, 0.08);
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 0.73rem;
+        font-weight: 600;
+        text-transform: uppercase;
+      }
+
+      .node-card p {
+        margin: 0.65rem 0 0.75rem;
+        color: var(--ink-soft);
+        line-height: 1.55;
+        font-size: 0.93rem;
+      }
+
+      .node-meta {
+        margin-bottom: 0.65rem;
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 0.75rem;
+        color: var(--slate);
+      }
+
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.35rem 0.55rem;
+        border-radius: 999px;
+        background: rgba(26, 111, 159, 0.08);
+        color: var(--blue);
+        font-size: 0.72rem;
+        font-weight: 700;
+      }
+
+      .chip.status {
+        background: rgba(199, 91, 18, 0.12);
+        color: var(--copper-strong);
+      }
+
+      .services-wrap {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(19rem, 0.95fr);
+        gap: 1rem;
+        margin-bottom: 1rem;
+      }
+
+      .service-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.9rem;
+        margin-top: 1.1rem;
+      }
+
+      .service-card {
+        padding: 1rem;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--line);
+        background: var(--surface);
+      }
+
+      .card-link {
+        display: block;
+        color: inherit;
+        text-decoration: none;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      }
+
+      .card-link:hover {
+        transform: translateY(-2px);
+        border-color: var(--card-hover-border);
+        box-shadow: var(--card-hover-shadow);
+      }
+
+      .card-link:focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 3px;
+      }
+
+      .service-card header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+      }
+
+      .service-card strong {
+        display: block;
+        font-size: 1rem;
+      }
+
+      .port {
         display: inline-flex;
         align-items: center;
         gap: 0.35rem;
-        padding: 0.2rem 0.7rem;
+        padding: 0.32rem 0.55rem;
         border-radius: 999px;
-        border: 1px solid var(--border);
-        color: rgba(226, 232, 240, 0.65);
+        font-family: 'IBM Plex Mono', monospace;
         font-size: 0.72rem;
-        text-transform: uppercase;
-        letter-spacing: 0.14em;
-        background: rgba(15, 23, 42, 0.7);
+        background: rgba(19, 34, 58, 0.07);
       }
 
-      .code-block {
-        margin-top: 1rem;
-        background: #0f172a;
-        border: 1px solid rgba(255, 255, 255, 0.08);
+      .service-card p,
+      .service-card small {
+        margin: 0.5rem 0 0;
+        color: var(--ink-soft);
+        line-height: 1.55;
+      }
+
+      .service-card small {
+        display: block;
+        font-size: 0.84rem;
+      }
+
+      .service-host {
+        display: inline-flex;
+        margin-top: 0.7rem;
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 0.74rem;
+        color: var(--slate);
+      }
+
+      .route-board {
+        margin-top: 1.1rem;
+        display: grid;
+        gap: 0.7rem;
+      }
+
+      .route-card {
+        padding: 0.9rem 1rem;
         border-radius: var(--radius-md);
-        padding: 1rem 1.2rem 1.2rem;
-        font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 0.9rem;
-        line-height: 1.5;
-        max-height: 420px;
-        overflow: auto;
-        color: rgba(226, 232, 240, 0.92);
-        position: relative;
-      }
-
-      .code-block::before {
-        content: '';
-        display: block;
-        width: 56px;
-        height: 10px;
-        margin-bottom: 0.75rem;
-        border-radius: 999px;
-        background:
-          radial-gradient(circle at 6px 50%, #f87171 0 3px, transparent 4px),
-          radial-gradient(circle at 20px 50%, #fbbf24 0 3px, transparent 4px),
-          radial-gradient(circle at 34px 50%, #34d399 0 3px, transparent 4px);
-      }
-
-      .code-block code {
-        display: block;
-        white-space: pre;
-      }
-
-      .terraform-meta {
-        display: grid;
-        gap: 0.9rem;
-      }
-
-      .meta-box {
-        background: rgba(15, 23, 42, 0.7);
-        border: 1px solid var(--border);
-        border-radius: var(--radius-md);
-        padding: 1rem 1.15rem;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-      }
-
-      .meta-label {
-        display: block;
-        font-size: 0.72rem;
-        text-transform: uppercase;
-        letter-spacing: 0.14em;
-        color: rgba(226, 232, 240, 0.6);
-      }
-
-      .meta-value {
-        display: block;
-        font-size: 1.1rem;
-        font-weight: 600;
-        letter-spacing: -0.01em;
-        font-family: 'Space Grotesk', 'IBM Plex Sans', sans-serif;
-      }
-
-      .meta-hint {
-        margin: 0.35rem 0 0;
-        color: var(--text-secondary);
-        font-size: 0.95rem;
-        line-height: 1.5;
-      }
-
-      .timeline {
-        margin-top: 2.5rem;
-        display: grid;
-        gap: 2rem;
-      }
-
-      .timeline-list {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        display: grid;
-        gap: 1.2rem;
-        position: relative;
-      }
-
-      .timeline-item {
-        position: relative;
-        padding: 1.15rem 1.2rem 1.15rem 2.8rem;
-        border-radius: var(--radius-lg);
-        border: 1px solid var(--border);
         background: var(--surface);
-        box-shadow: var(--shadow-sm);
+        border: 1px solid var(--line);
       }
 
-      .timeline-item::before {
-        content: '';
-        position: absolute;
-        left: 1.25rem;
-        top: 0;
-        bottom: 0;
-        width: 1px;
-        background: rgba(148, 163, 184, 0.2);
+      .route-card header,
+      .storage-card header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
       }
 
-      .timeline-item:last-child::before {
-        bottom: 0.2rem;
+      .route-card strong,
+      .storage-card strong {
+        font-size: 0.98rem;
       }
 
-      .timeline-time {
-        position: absolute;
-        left: 0.75rem;
-        top: 1.1rem;
+      .route-card code,
+      .storage-card code,
+      .micro code {
+        display: inline-flex;
+        font-family: 'IBM Plex Mono', monospace;
         font-size: 0.72rem;
+        background: var(--eyebrow-surface);
+        padding: 0.2rem 0.4rem;
+        border-radius: 0.4rem;
+      }
+
+      .route-card p,
+      .storage-card p,
+      .micro p {
+        margin: 0.45rem 0 0;
+        color: var(--ink-soft);
+        line-height: 1.55;
+        font-size: 0.9rem;
+      }
+
+      .card-action {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        margin-top: 0.8rem;
+        font-size: 0.76rem;
+        font-weight: 700;
+        letter-spacing: 0.03em;
         text-transform: uppercase;
-        letter-spacing: 0.14em;
-        color: rgba(226, 232, 240, 0.6);
+        color: var(--blue);
       }
 
-      .timeline-item h3 {
-        margin: 0;
-        font-size: 1.05rem;
-        letter-spacing: -0.01em;
-        font-family: 'Space Grotesk', 'IBM Plex Sans', sans-serif;
+      .card-action::after {
+        content: '->';
+        font-family: 'IBM Plex Mono', monospace;
       }
 
-      .timeline-item p {
-        margin: 0.35rem 0 0;
+      .ops-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(17rem, 0.9fr);
+        gap: 1rem;
+      }
+
+      .storage-list,
+      .micro-list {
+        display: grid;
+        gap: 0.8rem;
+        margin-top: 1.1rem;
+      }
+
+      .storage-card,
+      .micro {
+        padding: 0.95rem 1rem;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--line);
+        background: var(--surface);
+      }
+
+      .micro strong {
+        display: block;
         font-size: 0.95rem;
-        line-height: 1.6;
-        color: var(--text-secondary);
       }
 
-      .timeline-item::after {
+      .micro + .micro {
+        position: relative;
+      }
+
+      .micro + .micro::before {
         content: '';
         position: absolute;
-        left: 1.05rem;
-        top: 1.05rem;
-        width: 0.8rem;
-        height: 0.8rem;
-        border-radius: 999px;
-        border: 2px solid rgba(255, 106, 61, 0.6);
-        background: var(--surface-strong);
+        top: -0.45rem;
+        left: 1.2rem;
+        width: 1px;
+        height: 0.45rem;
+        background: var(--line-strong);
       }
 
-      .timeline-item--success::after {
-        border-color: rgba(22, 163, 74, 0.8);
+      footer {
+        margin-top: 1rem;
+        padding: 1rem 1.2rem;
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--surface-border);
+        background: var(--panel);
+        color: var(--ink-soft);
+        font-size: 0.92rem;
+        line-height: 1.65;
       }
 
-      .timeline-item--info::after {
-        border-color: rgba(44, 184, 255, 0.8);
+      @keyframes pulse {
+        0%,
+        100% {
+          transform: scale(1);
+          box-shadow: 0 0 0 0 rgba(42, 139, 119, 0.14);
+        }
+        50% {
+          transform: scale(1.08);
+          box-shadow: 0 0 0 0.4rem rgba(42, 139, 119, 0.06);
+        }
       }
 
-      .timeline-item--notice::after {
-        border-color: rgba(245, 158, 11, 0.8);
-      }
-
-      .site-footer {
-        margin: clamp(2rem, 4vw, 3rem) auto clamp(3rem, 6vw, 4rem);
-        padding: 1rem 0 2rem;
-        text-align: center;
-        font-size: 0.95rem;
-        color: rgba(226, 232, 240, 0.6);
-      }
-
-      [data-animate] {
-        opacity: 0;
-        transform: translateY(18px) scale(0.98);
-        transition: opacity 0.6s ease, transform 0.6s ease;
-        transition-delay: var(--delay, 0ms);
-      }
-
-      [data-animate].in-view {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
-
-      @media (max-width: 980px) {
-        .hero {
+      @media (max-width: 1100px) {
+        .hero,
+        .workspace,
+        .services-wrap,
+        .ops-grid {
           grid-template-columns: 1fr;
         }
 
-        .hero-dashboard {
-          grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-        }
-
-        .terraform-grid {
-          grid-template-columns: 1fr;
-        }
-      }
-
-      @media (max-width: 720px) {
-        header.site-header {
-          width: 100%;
-          flex-direction: column;
-          align-items: flex-start;
-        }
-
-        .hero {
-          padding: 1.6rem;
-        }
-
-        .service-meta {
+        .metrics {
           grid-template-columns: repeat(2, minmax(0, 1fr));
         }
-
-        .filter-bar {
-          flex-direction: column;
-          align-items: flex-start;
-        }
       }
 
-      @media (max-width: 540px) {
+      @media (max-width: 760px) {
         .shell {
-          padding: 0 1.25rem;
+          width: min(100%, calc(100% - 1rem));
+          padding-top: 0.7rem;
         }
 
-        .hero {
-          padding: 1.4rem;
+        .masthead {
+          border-radius: 1.4rem;
+          align-items: flex-start;
+          flex-direction: column;
         }
 
-        .service-meta {
-          grid-template-columns: 1fr;
+        h1 {
+          max-width: none;
+          font-size: clamp(2.7rem, 18vw, 4.2rem);
         }
 
+        .metrics,
+        .nodes-grid,
         .service-grid {
           grid-template-columns: 1fr;
         }
 
-        header.site-header {
-          padding: 0.85rem 1rem;
+        .route-line {
+          grid-template-columns: auto 1fr;
         }
-      }
 
-      @media (prefers-reduced-motion: reduce) {
-        *,
-        *::before,
-        *::after {
-          animation-duration: 0.01ms !important;
-          animation-iteration-count: 1 !important;
-          transition-duration: 0.01ms !important;
+        .route-arrow {
+          display: none;
         }
       }
     </style>
   </head>
   <body>
-    <div class="background" aria-hidden="true">
-      <span class="orb"></span>
-      <span class="orb"></span>
-      <span class="orb"></span>
-    </div>
+    <div class="gridwash"></div>
+    <div class="shell">
+      <header class="masthead">
+        <div class="brand">
+          <div class="brand-mark">TH</div>
+          <div class="brand-copy">
+            <strong>toomhorvath // mission control</strong>
+            <span>Homepage rebuilt as a control plane for the homelab stack</span>
+          </div>
+        </div>
+        <div class="utility">
+          <span class="pill">LAN 192.168.1.0/24</span>
+          <span class="pill">Zone home.arpa</span>
+          <span class="pill">Cloudflare edge + Traefik</span>
+          <button class="theme-toggle" type="button" data-theme-toggle aria-label="Theme: System. Click to cycle theme mode.">
+            <span class="theme-toggle-text" data-theme-label>Theme: System</span>
+            <span class="theme-toggle-track" aria-hidden="true">
+              <span class="theme-toggle-thumb"></span>
+            </span>
+          </button>
+        </div>
+      </header>
 
-    <header class="site-header shell" data-animate>
-      <div class="brand">
-        <span class="mark">TH</span>
-        <span>Home lab · Zero trust perimeter</span>
-      </div>
-      <div class="header-actions">
-        <a class="button ghost" href="https://kuma.toomhorvath.com">Kuma</a>
-        <a class="button primary" href="https://grafana.toomhorvath.com">Open Grafana</a>
-      </div>
-    </header>
+      <main>
+        <section class="hero">
+          <div class="panel hero-copy">
+            <span class="eyebrow">Live topology sketch</span>
+            <h1>Homelab control panel</h1>
+            <p>
+              This homepage shifts from a personal landing page into a single-screen operating view: the
+              Proxmox host at the center, ingress through Cloudflare and Traefik, service lanes for
+              media, automation and observability, and storage ownership kept on the host where it
+              belongs.
+            </p>
+            <div class="hero-actions">
+              <a class="button primary" href="#topology">Review topology</a>
+              <a class="button secondary" href="#services">Inspect routed apps</a>
+            </div>
+          </div>
 
-    <main>
-      <section class="hero shell" data-animate>
-        <div class="hero-copy">
-          <span class="eyebrow">Cloudflare zero trust</span>
-          <h1>
-            Terraform-managed tunnel for the homelab, kept
-            <span class="hero-rotate" data-rotate='["zero trust","observable","always-on"]'>zero trust</span>
-            by default.
-          </h1>
-          <p>
-            Every ingress rule lives in code: Cloudflare Access at the edge, `cloudflared` inside the
-            network, and a safety net 404 for unknown subdomains. This is the live blueprint behind
-            the lab.
-          </p>
-          <div class="hero-actions">
-            <button class="button primary" type="button" data-scroll-target="#terraform">
-              View terraform spec
-            </button>
-            <button class="button ghost" type="button" data-scroll-target="#services">
-              Browse ingress map
-            </button>
-          </div>
-        </div>
-        <div class="hero-dashboard" data-animate>
-          <div class="metric">
-            <span class="metric-label">Ingress rules</span>
-            <span class="metric-value"><span data-total-services>0</span></span>
-            <span class="metric-desc">Terraform-managed hosts via cloudflared</span>
-          </div>
-          <div class="metric">
-            <span class="metric-label">Operational</span>
-            <span class="metric-value"
-              ><span data-online-services>0</span>/<span data-total-services>0</span></span
-            >
-            <span class="metric-desc">Zero Trust checks at the edge</span>
-          </div>
-          <div class="metric">
-            <span class="metric-label">Last rollout</span>
-            <span class="metric-value"><span data-last-backup-value>just now</span></span>
-            <span class="metric-desc">Terraform apply from GitHub Actions</span>
-          </div>
-          <div class="metric">
-            <span class="metric-label">Tunnel jobs</span>
-            <span class="metric-value"><span data-automation-queue>0</span> jobs</span>
-            <span class="metric-desc">cloudflared + cron flows in motion</span>
-          </div>
-        </div>
-      </section>
+          <aside class="panel hero-side">
+            <div class="section-tag">
+              <span>Signal path</span>
+              <span>Edge to workload</span>
+            </div>
+            <ol class="path-list">
+              {signalPath.map((item, index) => (
+                <li>
+                  <span class="path-step">{String(index + 1).padStart(2, '0')}</span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ol>
+            <div class="hero-note">
+              <strong>Operating rule</strong>
+              <p>
+                Storage stays on the Proxmox host, then flows down into guests through bind mounts and
+                VirtIO-FS. No NFS in the internal data path.
+              </p>
+            </div>
+          </aside>
+        </section>
 
-      <section class="shell" id="services">
-        <div class="section-head" data-animate>
-          <h2>Service control center</h2>
-          <p>
-            The ingress map for the Zero Trust perimeter. Filter by focus to surface the tunnelled
-            services you need right now.
-          </p>
-        </div>
-        <div class="filter-bar" data-animate>
-          <span class="filter-label">Filters</span>
-          <div class="filter-controls">
-            <button class="filter-button is-active" type="button" data-filter="all">All</button>
-            <button class="filter-button" type="button" data-filter="Automation">Automation</button>
-            <button class="filter-button" type="button" data-filter="Media &amp; streaming">
-              Media &amp; streaming
-            </button>
-            <button class="filter-button" type="button" data-filter="Infrastructure">
-              Infrastructure
-            </button>
+        <section class="metrics">
+          <div class="metric-card">
+            <span>Compute surfaces</span>
+            <strong>{summary.nodeCount}</strong>
+            <small>Host, VMs and LXCs visible in the stack overview.</small>
           </div>
-        </div>
-        <div class="service-grid" id="serviceGrid" data-animate></div>
-      </section>
+          <div class="metric-card">
+            <span>Published routes</span>
+            <strong>{summary.routeCount}</strong>
+            <small>External hostnames routed by Traefik from the edge lane.</small>
+          </div>
+          <div class="metric-card">
+            <span>Media apps</span>
+            <strong>{summary.mediaCount}</strong>
+            <small>Compose services on `01-media-vm` from the homelab template.</small>
+          </div>
+          <div class="metric-card">
+            <span>Storage model</span>
+            <strong>Host-owned</strong>
+            <small>`/srv/media`, `/srv/appdata`, and SSD staging remain anchored on Proxmox.</small>
+          </div>
+        </section>
 
-      <section class="shell terraform-section" id="terraform">
-        <div class="section-head" data-animate>
-          <h2>Terraform blueprint</h2>
-          <p>
-            The ingress map below is generated from a single
-            <code>cloudflare_zero_trust_tunnel_cloudflared_config</code> resource. The catch-all rule
-            returns 404s for unknown hosts, keeping the perimeter predictable.
-          </p>
-        </div>
-        <div class="terraform-grid">
-          <article class="terraform-card" data-animate>
-            <div class="terraform-card__header">
-              <div>
-                <span class="micro-label">resource</span>
-                <h3>cloudflare_zero_trust_tunnel_cloudflared_config</h3>
+        <section class="workspace" id="topology">
+          <div class="panel section">
+            <h2>Ingress and control path</h2>
+            <p class="section-copy">
+              The landing view should make the network shape obvious: traffic comes in through the edge
+              tunnel, crosses the reverse proxy, then fans out to single-purpose nodes.
+            </p>
+            <div class="topology-grid">
+              <div class="route-line">
+                <span class="route-index">01</span>
+                <span>Cloudflare Tunnel on `01-edge-lxc` accepts public traffic.</span>
+                <span class="route-arrow">&rarr;</span>
               </div>
-              <span class="status-badge status-operational">Catch-all 404 ready</span>
-            </div>
-            <pre class="code-block"><code id="terraformSnippet"></code></pre>
-          </article>
-          <div class="terraform-meta" data-animate>
-            <div class="meta-box">
-              <span class="meta-label">Tunnel</span>
-              <span class="meta-value">45d4cf36-1b6e-4b88-ad13-24de351681a2</span>
-              <p class="meta-hint">toom.homelab with warp routing enabled.</p>
-            </div>
-            <div class="meta-box">
-              <span class="meta-label">Account</span>
-              <span class="meta-value">variable("account_id")</span>
-              <p class="meta-hint">Passed in via Terraform secrets.</p>
-            </div>
-            <div class="meta-box">
-              <span class="meta-label">Ingress map</span>
-              <span class="meta-value">11 hosts + catch-all</span>
-              <p class="meta-hint">Origin requests pinned with keep-alives and tuned timeouts.</p>
+              <div class="route-line">
+                <span class="route-index">02</span>
+                <span>Traefik on `01-reverse-proxy-lxc` terminates host-based routing.</span>
+                <span class="route-arrow">&rarr;</span>
+              </div>
+              <div class="route-line">
+                <span class="route-index">03</span>
+                <span>Apps stay on their own nodes: media VM, qBittorrent LXC, n8n, DNS and observability.</span>
+                <span class="route-arrow">&rarr;</span>
+              </div>
+              <div class="route-line">
+                <span class="route-index">04</span>
+                <span>Tailscale and Codex stay operational but off the public ingress path.</span>
+                <span class="route-arrow">&rarr;</span>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
 
-      <section class="shell timeline">
-        <div class="section-head" data-animate>
-          <h2>Realtime logbook</h2>
-          <p>
-            Highlights from the last apply window. Tunnel changes, Access enforcement, and service
-            rollouts land here for an at-a-glance pulse check.
-          </p>
-        </div>
-        <ol class="timeline-list" id="timeline"></ol>
-      </section>
-    </main>
+          <div class="panel section">
+            <h2>Node register</h2>
+            <p class="section-copy">
+              Every major box in the homelab gets a fast card: IP, VMID, purpose and role tags. This is
+              the core of the home page concept.
+            </p>
+            <div class="nodes-grid">
+              {nodes.map((node) => (
+                <article class="node-card">
+                  <div class="node-top">
+                    <strong>{node.name}</strong>
+                    <span class="node-type">{node.type}</span>
+                  </div>
+                  <p>{node.purpose}</p>
+                  <div class="node-meta">
+                    <span>{node.ip}</span>
+                    <span>VMID {node.vmid}</span>
+                  </div>
+                  <div class="node-tags">
+                    <span class="chip status">{node.status}</span>
+                    {node.accents.map((accent) => (
+                      <span class="chip">{accent}</span>
+                    ))}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
 
-    <footer class="site-footer shell" data-animate>
-      Running on GitHub Pages, fronted by Cloudflare Access, with nightly snapshots anchored in the
-      Time Machine vault.
-    </footer>
+        <section class="services-wrap" id="services">
+          <div class="panel section">
+            <h2>Media VM compose stack</h2>
+            <p class="section-copy">
+              The heart of the media lane sits on `01-media-vm`. These cards mirror the services defined
+              in `ansible/templates/homelab-compose.yml.j2`.
+            </p>
+            <div class="service-grid">
+              {mediaServices.map((service) => (
+                <a
+                  class="service-card card-link"
+                  href={service.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`Open ${service.name} at ${service.host}`}
+                >
+                  <header>
+                    <strong>{service.name}</strong>
+                    <span class="port">:{service.port}</span>
+                  </header>
+                  <p>{service.focus}</p>
+                  <small>{service.note}</small>
+                  <span class="service-host">{service.host}</span>
+                  <span class="card-action">Open route</span>
+                </a>
+              ))}
+            </div>
+          </div>
 
+          <aside class="panel section">
+            <h2>Published entrypoints</h2>
+            <p class="section-copy">
+              These are the public control surfaces currently routed through Traefik from the reverse
+              proxy LXC.
+            </p>
+            <div class="route-board">
+              {routedApps.map((route) => (
+                <a
+                  class="route-card card-link"
+                  href={route.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`Open ${route.label} at ${route.host}`}
+                >
+                  <header>
+                    <strong>{route.label}</strong>
+                    <span class="chip">{route.zone}</span>
+                  </header>
+                  <p>{route.host}</p>
+                  <code>{route.target}</code>
+                  <span class="card-action">Open route</span>
+                </a>
+              ))}
+            </div>
+          </aside>
+        </section>
+
+        <section class="ops-grid">
+          <div class="panel section">
+            <h2>Storage and mount design</h2>
+            <p class="section-copy">
+              The dashboard should also explain your operational philosophy, not just list services. The
+              storage lane is one of the strongest constraints in this stack.
+            </p>
+            <div class="storage-list">
+              {storageZones.map((zone) => (
+                <article class="storage-card">
+                  <header>
+                    <strong>{zone.title}</strong>
+                    <code>{zone.path}</code>
+                  </header>
+                  <p>{zone.detail}</p>
+                  <p><strong>Consumers:</strong> {zone.consumers}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+
+          <aside class="panel section">
+            <h2>Operating rhythm</h2>
+            <p class="section-copy">
+              This page reads like a dashboard, but it should still encode how the platform is managed.
+            </p>
+            <div class="micro-list">
+              <article class="micro">
+                <strong>Provision first</strong>
+                <p>Terraform builds the Proxmox guests and their mount topology.</p>
+              </article>
+              <article class="micro">
+                <strong>Configure second</strong>
+                <p>Ansible renders Compose, installs services and wires host-based routing.</p>
+              </article>
+              <article class="micro">
+                <strong>Observe continuously</strong>
+                <p>Grafana, Prometheus, Loki and Tempo sit on `01-observability-lxc` and watch the rest.</p>
+              </article>
+              <article class="micro">
+                <strong>Keep edges narrow</strong>
+                <p>Only the reverse proxy and cloudflared touch the public path; tooling stays private.</p>
+              </article>
+            </div>
+          </aside>
+        </section>
+      </main>
+
+      <footer>
+        Concept source: `/Users/horvathtoom/Documents/github/homelab`.
+        This rebuild turns the homepage into a homelab operations sketch instead of a generic personal
+        landing page, using the actual node names, IPs, service ports and routing model defined in the
+        infrastructure repo.
+      </footer>
+    </div>
     <script is:inline>
-      document.addEventListener('DOMContentLoaded', () => {
-        const observer = 'IntersectionObserver' in window
-          ? new IntersectionObserver(
-              (entries) => {
-                entries.forEach((entry) => {
-                  if (entry.isIntersecting) {
-                    entry.target.classList.add('in-view');
-                    observer.unobserve(entry.target);
-                  }
-                });
-              },
-              { threshold: 0.15 }
-            )
-          : {
-              observe(target) {
-                target.classList.add('in-view');
-              },
-              unobserve() {}
-            };
+      (() => {
+        const storageKey = 'th-theme-mode';
+        const legacyKey = 'th-theme';
+        const themeModes = ['system', 'light', 'dark'];
+        const themeColors = {
+          light: '#f7f3eb',
+          dark: '#050a13'
+        };
+        const getUrlTheme = () => {
+          const theme = new URLSearchParams(window.location.search).get('theme');
+          return theme === 'dark' || theme === 'light' ? theme : null;
+        };
+        const root = document.documentElement;
+        const toggle = document.querySelector('[data-theme-toggle]');
+        const label = document.querySelector('[data-theme-label]');
+        const themeColorMeta = document.querySelector('meta[data-theme-color-meta]');
+        const media = window.matchMedia('(prefers-color-scheme: dark)');
 
-        document.querySelectorAll('[data-animate]').forEach((el) => observer.observe(el));
+        if (!(toggle instanceof HTMLButtonElement) || !(label instanceof HTMLElement)) {
+          return;
+        }
 
-        const services = [
-          {
-            name: 'n8n Automations',
-            description:
-              'Schedules, webhooks, and orchestrations enter through this tunnel before touching internal runners.',
-            url: 'https://n8n.toomhorvath.com',
-            category: 'Automation',
-            status: 'operational',
-            latency: '43 ms',
-            lastCheck: '30 s ago',
-            host: 'n8n.toomhorvath.com',
-            target: 'http://n8n:5678',
-            short: 'n8n'
-          },
-          {
-            name: 'Prowlarr Indexer Hub',
-            description:
-              'Centralized torrent + Usenet indexers distributed to Radarr and Sonarr, hardened behind Cloudflare.',
-            url: 'https://prowlarr.toomhorvath.com',
-            category: 'Media & streaming',
-            status: 'operational',
-            latency: '41 ms',
-            lastCheck: '2 m ago',
-            host: 'prowlarr.toomhorvath.com',
-            target: 'http://prowlarr:9696',
-            short: 'Prowlarr'
-          },
-          {
-            name: 'Radarr Movie Automation',
-            description:
-              'Quality upgrades and downloads routed through the tunnel into the media backbone.',
-            url: 'https://radarr.toomhorvath.com',
-            category: 'Media & streaming',
-            status: 'operational',
-            latency: '35 ms',
-            lastCheck: '90 s ago',
-            host: 'radarr.toomhorvath.com',
-            target: 'http://radarr:7878',
-            short: 'Radarr'
-          },
-          {
-            name: 'Sonarr Series Manager',
-            description:
-              'Episode tracking and automation with Cloudflare Access enforcing identity at the edge.',
-            url: 'https://sonarr.toomhorvath.com',
-            category: 'Media & streaming',
-            status: 'operational',
-            latency: '38 ms',
-            lastCheck: '1 m ago',
-            host: 'sonarr.toomhorvath.com',
-            target: 'http://sonarr:8989',
-            short: 'Sonarr'
-          },
-          {
-            name: 'Bazarr Subtitle Sync',
-            description:
-              'Subtitle fetching and sync jobs routed through zero trust before touching the library.',
-            url: 'https://bazarr.toomhorvath.com',
-            category: 'Media & streaming',
-            status: 'operational',
-            latency: '52 ms',
-            lastCheck: '3 m ago',
-            host: 'bazarr.toomhorvath.com',
-            target: 'http://bazarr:6767',
-            short: 'Bazarr'
-          },
-          {
-            name: 'Lingarr Translation Lab',
-            description:
-              'AI subtitle translations operating in a maintenance ring while updates roll through.',
-            url: 'https://lingarr.toomhorvath.com',
-            category: 'Media & streaming',
-            status: 'maintenance',
-            latency: '—',
-            lastCheck: 'Maintenance window',
-            host: 'lingarr.toomhorvath.com',
-            target: 'http://lingarr:9876',
-            short: 'Lingarr'
-          },
-          {
-            name: 'Tautulli Insights',
-            description:
-              'Analytics for Plex streaming health, gated by Cloudflare Access before touching dashboards.',
-            url: 'https://tautulli.toomhorvath.com',
-            category: 'Media & streaming',
-            status: 'operational',
-            latency: '44 ms',
-            lastCheck: '4 m ago',
-            host: 'tautulli.toomhorvath.com',
-            target: 'http://tautulli:8181',
-            short: 'Tautulli'
-          },
-          {
-            name: 'qBittorrent Gateway',
-            description:
-              'Queue management and tracker updates secured behind the tunnel at the network edge.',
-            url: 'https://qb.toomhorvath.com',
-            category: 'Infrastructure',
-            status: 'operational',
-            latency: '57 ms',
-            lastCheck: '45 s ago',
-            host: 'qb.toomhorvath.com',
-            target: 'http://qbittorrent:8080',
-            short: 'qBittorrent'
-          },
-          {
-            name: 'Grafana Observability',
-            description:
-              'Metrics, logs, and dashboards reachable only through the Cloudflare Zero Trust boundary.',
-            url: 'https://grafana.toomhorvath.com',
-            category: 'Infrastructure',
-            status: 'operational',
-            latency: '49 ms',
-            lastCheck: '42 s ago',
-            host: 'grafana.toomhorvath.com',
-            target: 'http://grafana:3000',
-            short: 'Grafana'
-          },
-          {
-            name: 'Uptime Kuma Status',
-            description:
-              'Heartbeat checks and incident visibility for public endpoints, routed through the tunnel.',
-            url: 'https://kuma.toomhorvath.com',
-            category: 'Infrastructure',
-            status: 'operational',
-            latency: '33 ms',
-            lastCheck: '50 s ago',
-            host: 'kuma.toomhorvath.com',
-            target: 'http://uptime-kuma:3001',
-            short: 'Uptime Kuma'
-          },
-          {
-            name: 'Plex Media Server',
-            description:
-              'Primary media endpoint, proxied through cloudflared with a keep-alive friendly policy.',
-            url: 'https://plex.toomhorvath.com',
-            category: 'Media & streaming',
-            status: 'operational',
-            latency: '48 ms',
-            lastCheck: '3 m ago',
-            host: 'plex.toomhorvath.com',
-            target: 'http://plex:32400',
-            short: 'Plex'
+        const getSystemTheme = () => (media.matches ? 'dark' : 'light');
+
+        const getStoredMode = () => {
+          try {
+            const storedMode = window.localStorage.getItem(storageKey);
+            if (storedMode === 'system' || storedMode === 'light' || storedMode === 'dark') {
+              return storedMode;
+            }
+
+            const legacyMode = window.localStorage.getItem(legacyKey);
+            return legacyMode === 'dark' || legacyMode === 'light' ? legacyMode : 'system';
+          } catch {
+            return 'system';
           }
-        ];
-        const catchAllRuleCount = 1;
-        const terraformSnippet = `terraform {
-  required_providers {
-    cloudflare = {
-      source = "cloudflare/cloudflare"
-    }
-  }
-}
-
-variable "account_id" {
-  description = "Cloudflare account ID."
-  type        = string
-}
-
-resource "cloudflare_zero_trust_tunnel_cloudflared_config" "homelab_config" {
-  account_id = var.account_id
-  tunnel_id  = "45d4cf36-1b6e-4b88-ad13-24de351681a2" # toom.homelab
-
-  config {
-    # 1. n8n
-    ingress_rule {
-      hostname = "n8n.toomhorvath.com"
-      service  = "http://n8n:5678"
-      origin_request {
-        connect_timeout        = "30s"
-        keep_alive_connections = 100
-        keep_alive_timeout     = "1m30s"
-        proxy_address          = "127.0.0.1"
-        tcp_keep_alive         = "30s"
-        tls_timeout            = "10s"
-      }
-    }
-
-    # 2. Tautulli
-    ingress_rule {
-      hostname = "tautulli.toomhorvath.com"
-      service  = "http://tautulli:8181"
-      origin_request {
-        connect_timeout        = "30s"
-        keep_alive_connections = 100
-        keep_alive_timeout     = "1m30s"
-        proxy_address          = "127.0.0.1"
-        tcp_keep_alive         = "30s"
-        tls_timeout            = "10s"
-      }
-    }
-
-    # 3. qBittorrent (qb)
-    ingress_rule {
-      hostname = "qb.toomhorvath.com"
-      service  = "http://qbittorrent:8080"
-      origin_request {
-        connect_timeout        = "30s"
-        keep_alive_connections = 100
-        keep_alive_timeout     = "1m30s"
-        proxy_address          = "127.0.0.1"
-        tcp_keep_alive         = "30s"
-        tls_timeout            = "10s"
-      }
-    }
-
-    # 4. Prowlarr
-    ingress_rule {
-      hostname = "prowlarr.toomhorvath.com"
-      service  = "http://prowlarr:9696"
-      origin_request {
-        connect_timeout        = "30s"
-        keep_alive_connections = 100
-        keep_alive_timeout     = "1m30s"
-        proxy_address          = "127.0.0.1"
-        tcp_keep_alive         = "30s"
-        tls_timeout            = "10s"
-      }
-    }
-
-    # 5. Radarr
-    ingress_rule {
-      hostname = "radarr.toomhorvath.com"
-      service  = "http://radarr:7878"
-      origin_request {
-        connect_timeout        = "30s"
-        keep_alive_connections = 100
-        keep_alive_timeout     = "1m30s"
-        proxy_address          = "127.0.0.1"
-        tcp_keep_alive         = "30s"
-        tls_timeout            = "10s"
-      }
-    }
-
-    # 6. Sonarr
-    ingress_rule {
-      hostname = "sonarr.toomhorvath.com"
-      service  = "http://sonarr:8989"
-      origin_request {
-        connect_timeout        = "30s"
-        keep_alive_connections = 100
-        keep_alive_timeout     = "1m30s"
-        proxy_address          = "127.0.0.1"
-        tcp_keep_alive         = "30s"
-        tls_timeout            = "10s"
-      }
-    }
-
-    # 7. Bazarr
-    ingress_rule {
-      hostname = "bazarr.toomhorvath.com"
-      service  = "http://bazarr:6767"
-      origin_request {
-        connect_timeout        = "30s"
-        keep_alive_connections = 100
-        keep_alive_timeout     = "1m30s"
-        proxy_address          = "127.0.0.1"
-        tcp_keep_alive         = "30s"
-        tls_timeout            = "10s"
-      }
-    }
-
-    # 8. Lingarr
-    ingress_rule {
-      hostname = "lingarr.toomhorvath.com"
-      service  = "http://lingarr:9876"
-      origin_request {
-        connect_timeout        = "30s"
-        keep_alive_connections = 100
-        keep_alive_timeout     = "1m30s"
-        proxy_address          = "127.0.0.1"
-        tcp_keep_alive         = "30s"
-        tls_timeout            = "10s"
-      }
-    }
-
-    # 9. Grafana
-    ingress_rule {
-      hostname = "grafana.toomhorvath.com"
-      service  = "http://grafana:3000"
-      origin_request {
-        connect_timeout        = "30s"
-        keep_alive_connections = 100
-        keep_alive_timeout     = "1m30s"
-        proxy_address          = "127.0.0.1"
-        tcp_keep_alive         = "30s"
-        tls_timeout            = "10s"
-      }
-    }
-
-    # 10. Uptime Kuma
-    ingress_rule {
-      hostname = "kuma.toomhorvath.com"
-      service  = "http://uptime-kuma:3001"
-      origin_request {
-        connect_timeout        = "30s"
-        keep_alive_connections = 100
-        keep_alive_timeout     = "1m30s"
-        proxy_address          = "127.0.0.1"
-        tcp_keep_alive         = "30s"
-        tls_timeout            = "10s"
-      }
-    }
-
-    # 11. Plex
-    ingress_rule {
-      hostname = "plex.toomhorvath.com"
-      service  = "http://plex:32400"
-      origin_request {
-        connect_timeout        = "30s"
-        keep_alive_connections = 100
-        keep_alive_timeout     = "1m30s"
-        proxy_address          = "127.0.0.1"
-        tcp_keep_alive         = "30s"
-        tls_timeout            = "10s"
-      }
-    }
-
-    # CRITICAL: Catch-All Rule
-    # This must be the last rule to handle 404s for unknown subdomains
-    ingress_rule {
-      service = "http_status:404"
-    }
-
-    warp_routing {
-      enabled = true
-    }
-  }
-}`;
-
-        const serviceGrid = document.getElementById('serviceGrid');
-        const filterButtons = document.querySelectorAll('[data-filter]');
-        const totalServicesTargets = document.querySelectorAll('[data-total-services]');
-        const onlineServicesTarget = document.querySelector('[data-online-services]');
-        const automationQueueTarget = document.querySelector('[data-automation-queue]');
-        const heroRotate = document.querySelector('[data-rotate]');
-        const timelineList = document.getElementById('timeline');
-        const terraformSnippetTarget = document.getElementById('terraformSnippet');
-        const scrollButtons = document.querySelectorAll('[data-scroll-target]');
-        const lastBackupValue = document.querySelector('[data-last-backup-value]');
-        const lastBackupDate = new Date(Date.now() - 1000 * 60 * 27);
-
-        const statusLabels = {
-          operational: 'Operational',
-          degraded: 'Degraded',
-          maintenance: 'Maintenance'
         };
 
-        const timelineEvents = [
-          {
-            time: '09:42',
-            title: 'Tunnel config applied',
-            note: '11 ingress rules plus the catch-all 404 pushed via terraform apply.',
-            tone: 'success'
-          },
-          {
-            time: '09:18',
-            title: 'Grafana behind Access',
-            note: 'grafana.toomhorvath.com locked behind Zero Trust identities.',
-            tone: 'info'
-          },
-          {
-            time: '08:57',
-            title: 'Lingarr maintenance ring',
-            note: 'Translation service draining sessions before patch rollout.',
-            tone: 'notice'
-          },
-          {
-            time: '08:30',
-            title: 'Keep-alives tuned',
-            note: 'origin_request keep-alives and TLS timeouts confirmed across services.',
-            tone: 'success'
-          }
-        ];
-
-        function renderServices(filter = 'all') {
-          serviceGrid.innerHTML = '';
-          const filtered = services.filter(
-            (service) => filter === 'all' || service.category === filter
-          );
-
-          filtered.forEach((service, index) => {
-            const card = document.createElement('article');
-            card.className = 'service-card';
-            card.dataset.animate = 'fade';
-            card.style.transitionDelay = `${Math.min(index, 4) * 60}ms`;
-            card.innerHTML = `
-              <div class="service-card__top">
-                <span class="status-badge status-${service.status}">
-                  ${statusLabels[service.status] || service.status}
-                </span>
-                <span class="service-category">${service.category}</span>
-              </div>
-              <h3>${service.name}</h3>
-              <p>${service.description}</p>
-              <dl class="service-meta">
-                <div>
-                  <dt>Hostname</dt>
-                  <dd>${service.host}</dd>
-                </div>
-                <div>
-                  <dt>Origin target</dt>
-                  <dd>${service.target}</dd>
-                </div>
-                <div>
-                  <dt>Last check</dt>
-                  <dd>${service.lastCheck}${service.latency ? ` · ${service.latency}` : ''}</dd>
-                </div>
-              </dl>
-              <a class="service-link" href="${service.url}">Open ${service.short}</a>
-            `;
-            serviceGrid.appendChild(card);
-            observer.observe(card);
-          });
-
-          if (!filtered.length) {
-            const empty = document.createElement('p');
-            empty.className = 'empty-state';
-            empty.dataset.animate = 'fade';
-            empty.textContent = 'No services match this view yet.';
-            serviceGrid.appendChild(empty);
-            observer.observe(empty);
-          }
-        }
-
-        function updateMetrics() {
-          const ingressRuleCount = services.length + catchAllRuleCount;
-          totalServicesTargets.forEach((target) => {
-            target.textContent = ingressRuleCount;
-          });
-
-          if (onlineServicesTarget) {
-            const online =
-              services.filter((service) => service.status === 'operational').length +
-              catchAllRuleCount;
-            onlineServicesTarget.textContent = online;
-          }
-        }
-
-        function updateAutomationQueue() {
-          if (!automationQueueTarget) return;
-          const jitter = Math.max(Math.round(Math.sin(Date.now() / 45000) * 2), -2);
-          const value = Math.max(3 + jitter, 1);
-          automationQueueTarget.textContent = value;
-        }
-
-        function updateLastBackup() {
-          if (!lastBackupValue) return;
-          const diffMinutes = Math.floor((Date.now() - lastBackupDate.getTime()) / 60000);
-          if (diffMinutes < 1) {
-            lastBackupValue.textContent = 'just now';
-            return;
-          }
-          if (diffMinutes < 60) {
-            lastBackupValue.textContent = `${diffMinutes}m ago`;
-            return;
-          }
-          const hours = Math.floor(diffMinutes / 60);
-          const minutes = diffMinutes % 60;
-          lastBackupValue.textContent = minutes
-            ? `${hours}h ${minutes}m ago`
-            : `${hours}h ago`;
-        }
-
-        function renderTimeline() {
-          timelineList.innerHTML = '';
-          timelineEvents.forEach((event, index) => {
-            const item = document.createElement('li');
-            item.className = `timeline-item timeline-item--${event.tone}`;
-            item.dataset.animate = 'fade';
-            item.style.transitionDelay = `${Math.min(index, 4) * 70}ms`;
-            item.innerHTML = `
-              <span class="timeline-time">${event.time}</span>
-              <div>
-                <h3>${event.title}</h3>
-                <p>${event.note}</p>
-              </div>
-            `;
-            timelineList.appendChild(item);
-            observer.observe(item);
-          });
-        }
-
-        filterButtons.forEach((button) => {
-          button.addEventListener('click', () => {
-            filterButtons.forEach((btn) => btn.classList.remove('is-active'));
-            button.classList.add('is-active');
-            renderServices(button.dataset.filter);
-          });
-        });
-
-        scrollButtons.forEach((button) => {
-          button.addEventListener('click', () => {
-            const selector = button.dataset.scrollTarget;
-            const target = selector ? document.querySelector(selector) : null;
-            if (target) {
-              target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
-          });
-        });
-
-        if (heroRotate) {
+        const persistMode = (mode) => {
           try {
-            const words = JSON.parse(heroRotate.dataset.rotate);
-            let index = 0;
-            heroRotate.classList.add('is-visible');
-            setInterval(() => {
-              heroRotate.classList.remove('is-visible');
-              setTimeout(() => {
-                index = (index + 1) % words.length;
-                heroRotate.textContent = words[index];
-                heroRotate.classList.add('is-visible');
-              }, 220);
-            }, 3200);
-          } catch (error) {
-            console.error('Failed to parse rotate words', error);
+            window.localStorage.setItem(storageKey, mode);
+            window.localStorage.removeItem(legacyKey);
+          } catch {}
+        };
+
+        const getModeLabel = (mode) =>
+          mode === 'light' ? 'Theme: Light' : mode === 'dark' ? 'Theme: Dark' : 'Theme: System';
+
+        const resolveTheme = (mode) => {
+          if (getUrlTheme()) {
+            return getUrlTheme();
           }
-        }
 
-        if (terraformSnippetTarget) {
-          terraformSnippetTarget.textContent = terraformSnippet.trim();
-        }
+          return mode === 'light' || mode === 'dark' ? mode : getSystemTheme();
+        };
 
-        renderServices('all');
-        updateMetrics();
-        renderTimeline();
-        updateAutomationQueue();
-        updateLastBackup();
+        const applyMode = (mode) => {
+          const nextMode = themeModes.includes(mode) ? mode : 'system';
+          const forcedTheme = getUrlTheme();
+          const visualMode = forcedTheme || nextMode;
+          const appliedTheme = forcedTheme || resolveTheme(nextMode);
+          const modeLabel = getModeLabel(visualMode);
 
-        setInterval(updateAutomationQueue, 30000);
-        setInterval(updateLastBackup, 60000);
-
-        document.addEventListener('visibilitychange', () => {
-          if (!document.hidden) {
-            updateAutomationQueue();
-            updateLastBackup();
+          root.dataset.themeMode = visualMode;
+          root.dataset.theme = appliedTheme;
+          toggle.setAttribute('aria-label', `${modeLabel}. Click to cycle theme mode.`);
+          label.textContent = modeLabel;
+          if (themeColorMeta instanceof HTMLMetaElement) {
+            themeColorMeta.setAttribute('content', themeColors[appliedTheme]);
           }
+        };
+
+        applyMode(getStoredMode());
+
+        toggle.addEventListener('click', () => {
+          const currentMode = themeModes.includes(root.dataset.themeMode)
+            ? root.dataset.themeMode
+            : 'system';
+          const currentIndex = themeModes.indexOf(currentMode);
+          const nextMode = themeModes[(currentIndex + 1) % themeModes.length];
+          applyMode(nextMode);
+          persistMode(nextMode);
         });
-      });
+
+        const syncWithSystem = () => {
+          if (getUrlTheme()) {
+            return;
+          }
+
+          if ((root.dataset.themeMode || getStoredMode()) !== 'system') {
+            return;
+          }
+
+          applyMode('system');
+        };
+
+        if (typeof media.addEventListener === 'function') {
+          media.addEventListener('change', syncWithSystem);
+        } else if (typeof media.addListener === 'function') {
+          media.addListener(syncWithSystem);
+        }
+      })();
     </script>
   </body>
 </html>

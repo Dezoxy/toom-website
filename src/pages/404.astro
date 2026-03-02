@@ -6,11 +6,56 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow, noarchive">
   <meta name="color-scheme" content="dark light">
-  <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#fafafa" data-theme-color-meta>
   <meta http-equiv="Permissions-Policy" content="geolocation=(), microphone=(), camera=(), payment=(), usb=(), interest-cohort=()">
   <title>Page Not Found — toomhorvath.com</title>
   <meta name="description" content="The page you requested on toomhorvath.com could not be found. Return home for the latest updates.">
+  <script is:inline>
+    (() => {
+      const storageKey = 'th-theme-mode';
+      const legacyKey = 'th-theme';
+      const themeColors = {
+        light: '#fafafa',
+        dark: '#0a0a0a'
+      };
+      const getUrlTheme = () => {
+        const theme = new URLSearchParams(window.location.search).get('theme');
+        return theme === 'dark' || theme === 'light' ? theme : null;
+      };
+      const captureLabel = new URLSearchParams(window.location.search).get('captureLabel');
+      const getStoredMode = () => {
+        const storedMode = window.localStorage.getItem(storageKey);
+        if (storedMode === 'system' || storedMode === 'light' || storedMode === 'dark') {
+          return storedMode;
+        }
+
+        const legacyMode = window.localStorage.getItem(legacyKey);
+        return legacyMode === 'dark' || legacyMode === 'light' ? legacyMode : 'system';
+      };
+      const getSystemTheme = () =>
+        window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+
+      try {
+        const mode = getStoredMode();
+        const forcedTheme = getUrlTheme();
+        const theme = forcedTheme || (mode === 'system' ? getSystemTheme() : mode);
+        const themeColorMeta = document.querySelector('meta[data-theme-color-meta]');
+        if (captureLabel) {
+          document.title = captureLabel;
+        }
+
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.dataset.themeMode = forcedTheme || mode;
+        if (themeColorMeta instanceof HTMLMetaElement) {
+          themeColorMeta.setAttribute('content', themeColors[theme]);
+        }
+      } catch {
+        document.documentElement.dataset.theme = 'light';
+        document.documentElement.dataset.themeMode = 'system';
+      }
+    })();
+  </script>
+  <script src="https://mcp.figma.com/mcp/html-to-design/capture.js" async></script>
   <style is:global>
     *, *::before, *::after {
       margin: 0;
@@ -29,17 +74,15 @@
       --text-soft: #404040;
     }
 
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg-start: #0b1220;
-        --bg-end: #050914;
-        --bg-accent-1: rgba(59, 130, 246, 0.28);
-        --bg-accent-2: rgba(139, 92, 246, 0.24);
-        --bg-accent-3: rgba(236, 72, 153, 0.22);
-        --text-main: #f5f5f5;
-        --text-muted: #9ca3af;
-        --text-soft: #d1d5db;
-      }
+    :root[data-theme='dark'] {
+      --bg-start: #0b1220;
+      --bg-end: #050914;
+      --bg-accent-1: rgba(59, 130, 246, 0.28);
+      --bg-accent-2: rgba(139, 92, 246, 0.24);
+      --bg-accent-3: rgba(236, 72, 153, 0.22);
+      --text-main: #f5f5f5;
+      --text-muted: #9ca3af;
+      --text-soft: #d1d5db;
     }
 
     html {
@@ -74,10 +117,8 @@
       pointer-events: none;
     }
 
-    @media (prefers-color-scheme: dark) {
-      body::before {
-        background: radial-gradient(ellipse at center, transparent 0%, rgba(0, 0, 0, 0.4) 100%);
-      }
+    :root[data-theme='dark'] body::before {
+      background: radial-gradient(ellipse at center, transparent 0%, rgba(0, 0, 0, 0.4) 100%);
     }
 
     main {
@@ -177,15 +218,12 @@
       letter-spacing: -0.02em;
     }
 
-    @media (prefers-color-scheme: dark) {
-      .welcome-layer {
-        background:
-          radial-gradient(1200px circle at 50% 10%, rgba(59, 130, 246, 0.32) 0%, transparent 72%),
-          radial-gradient(1200px circle at 50% 110%, rgba(236, 72, 153, 0.28) 0%, transparent 72%),
-          rgba(4, 7, 17, 0.72);
-        color: rgba(248, 250, 252, 0.95);
-      }
-
+    :root[data-theme='dark'] .welcome-layer {
+      background:
+        radial-gradient(1200px circle at 50% 10%, rgba(59, 130, 246, 0.32) 0%, transparent 72%),
+        radial-gradient(1200px circle at 50% 110%, rgba(236, 72, 153, 0.28) 0%, transparent 72%),
+        rgba(4, 7, 17, 0.72);
+      color: rgba(248, 250, 252, 0.95);
     }
 
     .legal {
@@ -203,15 +241,13 @@
       width: min(100%, 26rem);
     }
 
-    @media (prefers-color-scheme: dark) {
-      .legal {
-        --card-bg: rgba(15, 23, 42, 0.55);
-        --card-shadow: 0 25px 80px -30px rgba(2, 6, 23, 0.75);
-      }
+    :root[data-theme='dark'] .legal {
+      --card-bg: rgba(15, 23, 42, 0.55);
+      --card-shadow: 0 25px 80px -30px rgba(2, 6, 23, 0.75);
+    }
 
-      .terms-card::after {
-        filter: drop-shadow(0 12px 22px rgba(2, 6, 23, 0.6));
-      }
+    :root[data-theme='dark'] .terms-card::after {
+      filter: drop-shadow(0 12px 22px rgba(2, 6, 23, 0.6));
     }
 
     .legal h2 {
@@ -249,6 +285,11 @@
     }
 
     footer {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
       font-size: 0.75rem;
       color: var(--text-muted);
       letter-spacing: 0.02em;
@@ -277,6 +318,92 @@
     footer button:hover,
     footer button:focus-visible {
       text-decoration: underline;
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      min-height: 2.4rem;
+      padding: 0.32rem 0.42rem 0.32rem 0.78rem;
+      border-radius: 999px;
+      border: 1px solid rgba(26, 26, 26, 0.12);
+      background: rgba(255, 255, 255, 0.48);
+      color: var(--text-main);
+      font: inherit;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      text-decoration: none;
+      backdrop-filter: blur(10px);
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .theme-toggle:hover {
+      transform: translateY(-1px);
+      border-color: rgba(26, 26, 26, 0.22);
+      text-decoration: none;
+    }
+
+    .theme-toggle:focus-visible {
+      outline: 2px solid rgba(59, 130, 246, 0.45);
+      outline-offset: 3px;
+      text-decoration: none;
+    }
+
+    :root[data-theme='dark'] .theme-toggle {
+      border-color: rgba(209, 213, 219, 0.14);
+      background: rgba(15, 23, 42, 0.5);
+    }
+
+    :root[data-theme='dark'] .theme-toggle:hover {
+      border-color: rgba(209, 213, 219, 0.24);
+    }
+
+    .theme-toggle-track {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 3.65rem;
+      height: 1.6rem;
+      padding: 0.14rem;
+      border-radius: 999px;
+      background:
+        linear-gradient(120deg, rgba(244, 114, 182, 0.18), rgba(59, 130, 246, 0.2)),
+        rgba(15, 23, 42, 0.08);
+    }
+
+    .theme-toggle-thumb {
+      display: inline-flex;
+      width: 1.18rem;
+      height: 1.18rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 8px 16px -12px rgba(15, 23, 42, 0.55);
+      transform: translateX(0);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    :root[data-theme='dark'] .theme-toggle-thumb {
+      background: rgba(15, 23, 42, 0.95);
+      box-shadow: 0 8px 16px -12px rgba(2, 6, 23, 0.72);
+    }
+
+    :root[data-theme-mode='light'] .theme-toggle-thumb {
+      transform: translateX(0);
+    }
+
+    :root[data-theme-mode='system'] .theme-toggle-thumb {
+      transform: translateX(1rem);
+    }
+
+    :root[data-theme-mode='dark'] .theme-toggle-thumb {
+      transform: translateX(2rem);
+    }
+
+    .theme-toggle-text {
+      white-space: nowrap;
     }
 
     .terms-layer {
@@ -394,7 +521,17 @@
     <p class="status">404 · page missing</p>
   </main>
   <div class="site-meta" role="contentinfo">
-    <footer>© 2025 toomhorvath · <button type="button" id="terms-toggle" aria-haspopup="dialog" aria-expanded="false">Terms</button></footer>
+    <footer>
+      © 2025 toomhorvath ·
+      <button type="button" id="terms-toggle" aria-haspopup="dialog" aria-expanded="false">Terms</button>
+      ·
+      <button class="theme-toggle" type="button" id="theme-toggle" aria-label="Theme: System. Click to cycle theme mode.">
+        <span class="theme-toggle-text" data-theme-label>Theme: System</span>
+        <span class="theme-toggle-track" aria-hidden="true">
+          <span class="theme-toggle-thumb"></span>
+        </span>
+      </button>
+    </footer>
     <p class="last-updated">Last updated <time datetime="2025-10-03">October 3, 2025</time></p>
   </div>
   <div class="terms-layer" id="terms-layer" role="presentation" hidden>
@@ -457,9 +594,100 @@
       window.addEventListener('load', removeBrandBadge);
 
       const toggle = document.getElementById('terms-toggle');
+      const themeToggle = document.getElementById('theme-toggle');
+      const themeLabel = themeToggle ? themeToggle.querySelector('[data-theme-label]') : null;
       const layer = document.getElementById('terms-layer');
       const close = document.getElementById('terms-close');
       const welcomeLayer = document.getElementById('welcome-layer');
+      const themeColorMeta = document.querySelector('meta[data-theme-color-meta]');
+      const themeModes = ['system', 'light', 'dark'];
+      const themeColors = {
+        light: '#fafafa',
+        dark: '#0a0a0a'
+      };
+      const getUrlTheme = () => {
+        const theme = new URLSearchParams(window.location.search).get('theme');
+        return theme === 'dark' || theme === 'light' ? theme : null;
+      };
+      const getStoredMode = () => {
+        try {
+          const storedMode = window.localStorage.getItem('th-theme-mode');
+          if (storedMode === 'system' || storedMode === 'light' || storedMode === 'dark') {
+            return storedMode;
+          }
+
+          const legacyMode = window.localStorage.getItem('th-theme');
+          return legacyMode === 'dark' || legacyMode === 'light' ? legacyMode : 'system';
+        } catch {
+          return 'system';
+        }
+      };
+      const getSystemTheme = () =>
+        window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      const getModeLabel = (mode) =>
+        mode === 'light' ? 'Theme: Light' : mode === 'dark' ? 'Theme: Dark' : 'Theme: System';
+      const resolveTheme = (mode) => {
+        const forcedTheme = getUrlTheme();
+        if (forcedTheme) {
+          return forcedTheme;
+        }
+
+        return mode === 'light' || mode === 'dark' ? mode : getSystemTheme();
+      };
+      const persistMode = (mode) => {
+        try {
+          window.localStorage.setItem('th-theme-mode', mode);
+          window.localStorage.removeItem('th-theme');
+        } catch {}
+      };
+      const applyMode = (mode) => {
+        const nextMode = themeModes.includes(mode) ? mode : 'system';
+        const forcedTheme = getUrlTheme();
+        const visualMode = forcedTheme || nextMode;
+        const appliedTheme = forcedTheme || resolveTheme(nextMode);
+        const modeLabel = getModeLabel(visualMode);
+
+        document.documentElement.dataset.themeMode = visualMode;
+        document.documentElement.dataset.theme = appliedTheme;
+        if (themeToggle instanceof HTMLButtonElement && themeLabel instanceof HTMLElement) {
+          themeLabel.textContent = modeLabel;
+          themeToggle.setAttribute('aria-label', `${modeLabel}. Click to cycle theme mode.`);
+        }
+        if (themeColorMeta instanceof HTMLMetaElement) {
+          themeColorMeta.setAttribute('content', themeColors[appliedTheme]);
+        }
+      };
+
+      if (themeToggle instanceof HTMLButtonElement) {
+        applyMode(getStoredMode());
+        themeToggle.addEventListener('click', () => {
+          const currentMode = themeModes.includes(document.documentElement.dataset.themeMode)
+            ? document.documentElement.dataset.themeMode
+            : 'system';
+          const currentIndex = themeModes.indexOf(currentMode);
+          const nextMode = themeModes[(currentIndex + 1) % themeModes.length];
+          applyMode(nextMode);
+          persistMode(nextMode);
+        });
+      }
+
+      const systemThemeMedia = window.matchMedia('(prefers-color-scheme: dark)');
+      const syncWithSystemTheme = () => {
+        if (getUrlTheme()) {
+          return;
+        }
+        if ((document.documentElement.dataset.themeMode || getStoredMode()) !== 'system') {
+          return;
+        }
+
+        applyMode('system');
+      };
+
+      if (typeof systemThemeMedia.addEventListener === 'function') {
+        systemThemeMedia.addEventListener('change', syncWithSystemTheme);
+      } else if (typeof systemThemeMedia.addListener === 'function') {
+        systemThemeMedia.addListener(syncWithSystemTheme);
+      }
 
       if (toggle && layer && close) {
         const setTermsAnchor = () => {
