@@ -7,11 +7,18 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Dependencies
 node_modules
-.astro/
-dist
-dist-ssr
+
+# Next.js
+.next/
+/out/
+next-env.d.ts
+
+# Misc
 *.local
+.vercel
+.claude/
 
 # Editor directories and files
 .vscode/*
@@ -24,3 +31,4 @@ dist-ssr
 *.sln
 *.sw?
 .env
+.env*.local
