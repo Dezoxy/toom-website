@@ -1,0 +1,8 @@
+name = "toom-website"
+compatibility_date = "2026-06-01"
+
+# Static site served via Cloudflare Workers Static Assets (the ./out directory
+# produced by `next build` with output: "export"). Assets only, no Worker script.
+[assets]
+directory = "./out"
+not_found_handling = "404-page"
