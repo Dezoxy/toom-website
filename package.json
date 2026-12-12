@@ -27,7 +27,7 @@
     "wrangler": "^4.118.0"
   },
   "overrides": {
-    "esbuild": "0.28.1",
+    "esbuild": "0.28.2",
     "ws": "8.21.0"
   },
   "allowScripts": {
